@@ -1,0 +1,23 @@
+import React from 'react'
+
+export function AppHero({
+  children,
+  subtitle,
+  title,
+}: {
+  children?: React.ReactNode
+  subtitle?: React.ReactNode
+  title?: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-row justify-center pb-[16px] md:pb-[64px]">
+      <div className="text-center">
+        <div className="max-w-2xl">
+          {typeof title === 'string' ? <h1 className=" font-bold text-black">{title}</h1> : title}
+          {typeof subtitle === 'string' ? <p className="text-gray-600 pt-4 md:py-6">{subtitle}</p> : subtitle}
+          {children}
+        </div>
+      </div>
+    </div>
+  )
+}

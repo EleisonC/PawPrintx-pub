@@ -1,0 +1,23 @@
+[toolchain]
+package_manager = "yarn"
+
+[features]
+seed = true
+resolution = true
+skip-lint = false
+
+[programs.devnet]
+pawprint = "6F6AFhptoFZ9qcMVcRLzEe1M6eb5H3ae8ezUZeXtcjhh"
+
+[programs.localnet]
+pawprint = "6F6AFhptoFZ9qcMVcRLzEe1M6eb5H3ae8ezUZeXtcjhh"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "devnet"
+wallet = "/Users/christopherkalule/.config/solana/id.json"
+
+[scripts]
+test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/**/*.ts"

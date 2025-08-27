@@ -1,0 +1,836 @@
+{
+  "version": "0.1.0",
+  "name": "pawprint",
+  "address": "6F6AFhptoFZ9qcMVcRLzEe1M6eb5H3ae8ezUZeXtcjhh",
+  "metadata": {
+    "name": "pawprint",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "instructions": [
+    {
+      "name": "donate_sol_to_paw",
+      "discriminator": [
+        68,
+        15,
+        25,
+        88,
+        56,
+        170,
+        168,
+        98
+      ],
+      "accounts": [
+        {
+          "name": "paw_donor",
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "paw_record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "paw_record.microchip_id",
+                "account": "PawRecord"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  119,
+                  112,
+                  114,
+                  105,
+                  110,
+                  116,
+                  45,
+                  112,
+                  97,
+                  119,
+                  45,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shelter_authority"
+              }
+            ]
+          },
+          "isMut": true
+        },
+        {
+          "name": "paw_vault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  119,
+                  112,
+                  114,
+                  105,
+                  110,
+                  116,
+                  45,
+                  112,
+                  97,
+                  119,
+                  45,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "paw_record"
+              }
+            ]
+          },
+          "isMut": true
+        },
+        {
+          "name": "shelter_authority"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "clock",
+          "address": "SysvarC1ock11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "donation_amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "initialize_paw",
+      "discriminator": [
+        107,
+        45,
+        22,
+        94,
+        162,
+        88,
+        68,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "shelter_authority",
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "paw_record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "arg",
+                "path": "microchip_id"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  119,
+                  112,
+                  114,
+                  105,
+                  110,
+                  116,
+                  45,
+                  112,
+                  97,
+                  119,
+                  45,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shelter_authority"
+              }
+            ]
+          },
+          "isMut": true
+        },
+        {
+          "name": "paw_vault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  119,
+                  112,
+                  114,
+                  105,
+                  110,
+                  116,
+                  45,
+                  112,
+                  97,
+                  119,
+                  45,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "paw_record"
+              }
+            ]
+          },
+          "isMut": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "microchip_id",
+          "type": "string"
+        },
+        {
+          "name": "paw_name",
+          "type": "string"
+        },
+        {
+          "name": "breed",
+          "type": "string"
+        },
+        {
+          "name": "metadata_uri",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "initialize_shelter",
+      "discriminator": [
+        61,
+        126,
+        11,
+        15,
+        1,
+        85,
+        89,
+        173
+      ],
+      "accounts": [
+        {
+          "name": "shelter_authority",
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "shelter_record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  119,
+                  112,
+                  114,
+                  105,
+                  110,
+                  116,
+                  45,
+                  115,
+                  104,
+                  101,
+                  108,
+                  116,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shelter_authority"
+              }
+            ]
+          },
+          "isMut": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "shelter_name",
+          "type": "string"
+        },
+        {
+          "name": "shelter_email",
+          "type": "string"
+        },
+        {
+          "name": "phone",
+          "type": "string"
+        },
+        {
+          "name": "shelter_uri",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "withdraw_sol_to_shelter",
+      "discriminator": [
+        203,
+        37,
+        201,
+        52,
+        149,
+        92,
+        157,
+        112
+      ],
+      "accounts": [
+        {
+          "name": "shelter_authority",
+          "relations": [
+            "paw_vault",
+            "paw_record",
+            "shelter_record"
+          ],
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "paw_vault",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  119,
+                  112,
+                  114,
+                  105,
+                  110,
+                  116,
+                  45,
+                  112,
+                  97,
+                  119,
+                  45,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "paw_record"
+              }
+            ]
+          },
+          "isMut": true
+        },
+        {
+          "name": "paw_record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "account",
+                "path": "paw_record.microchip_id",
+                "account": "PawRecord"
+              },
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  119,
+                  112,
+                  114,
+                  105,
+                  110,
+                  116,
+                  45,
+                  112,
+                  97,
+                  119,
+                  45,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shelter_authority"
+              }
+            ]
+          },
+          "isMut": true
+        },
+        {
+          "name": "shelter_record",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  97,
+                  119,
+                  112,
+                  114,
+                  105,
+                  110,
+                  116,
+                  45,
+                  115,
+                  104,
+                  101,
+                  108,
+                  116,
+                  101,
+                  114,
+                  45,
+                  114,
+                  101,
+                  99,
+                  111,
+                  114,
+                  100
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "shelter_authority"
+              }
+            ]
+          },
+          "isMut": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "clock",
+          "address": "SysvarC1ock11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "donation_amount",
+          "type": "u64"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "PawRecord",
+      "discriminator": [
+        51,
+        85,
+        221,
+        170,
+        17,
+        89,
+        98,
+        122
+      ]
+    },
+    {
+      "name": "PawVault",
+      "discriminator": [
+        220,
+        180,
+        107,
+        29,
+        179,
+        134,
+        175,
+        221
+      ]
+    },
+    {
+      "name": "ShelterRecord",
+      "discriminator": [
+        175,
+        93,
+        120,
+        104,
+        28,
+        246,
+        41,
+        84
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "CustomPawEvent",
+      "discriminator": [
+        127,
+        177,
+        69,
+        177,
+        45,
+        16,
+        167,
+        58
+      ]
+    },
+    {
+      "name": "DonationEvent",
+      "discriminator": [
+        43,
+        125,
+        2,
+        48,
+        193,
+        140,
+        25,
+        191
+      ]
+    },
+    {
+      "name": "InitializeShelterEvent",
+      "discriminator": [
+        204,
+        37,
+        114,
+        25,
+        86,
+        169,
+        254,
+        172
+      ]
+    },
+    {
+      "name": "WithdrawEvent",
+      "discriminator": [
+        22,
+        9,
+        133,
+        26,
+        160,
+        44,
+        71,
+        192
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidName",
+      "msg": "Invalid shelter name"
+    },
+    {
+      "code": 6001,
+      "name": "InvalidLocation",
+      "msg": "Invalid location"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidPhone",
+      "msg": "Invalid phone"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidEmail",
+      "msg": "Invalid email"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidUri",
+      "msg": "Invalid URI"
+    }
+  ],
+  "types": [
+    {
+      "name": "CustomPawEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "message",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DonationEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "donor",
+            "type": "pubkey"
+          },
+          {
+            "name": "paw_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "shelter_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          },
+          {
+            "name": "message",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializeShelterEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "nft_collection",
+            "type": "pubkey"
+          },
+          {
+            "name": "message",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PawRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shelter_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "paw_vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "microchip_id",
+            "type": "string"
+          },
+          {
+            "name": "metadata_uri",
+            "type": "string"
+          },
+          {
+            "name": "balance",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PawVault",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shelter_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "dog_record",
+            "type": "pubkey"
+          },
+          {
+            "name": "balance",
+            "type": "u64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ShelterRecord",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "shelter_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "phone",
+            "type": "string"
+          },
+          {
+            "name": "email",
+            "type": "string"
+          },
+          {
+            "name": "uri",
+            "type": "string"
+          },
+          {
+            "name": "locked",
+            "type": "bool"
+          },
+          {
+            "name": "verified_status",
+            "type": "bool"
+          },
+          {
+            "name": "shelter_nft_collection",
+            "type": "pubkey"
+          },
+          {
+            "name": "payer",
+            "type": "bool"
+          },
+          {
+            "name": "total_donations_received",
+            "type": "u64"
+          },
+          {
+            "name": "total_paws",
+            "type": "u64"
+          },
+          {
+            "name": "total_donations_withdrawn",
+            "type": "u64"
+          },
+          {
+            "name": "created_at",
+            "type": "i64"
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "WithdrawEvent",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "shelter_authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "paw_record",
+            "type": "pubkey"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          },
+          {
+            "name": "reason",
+            "type": "string"
+          },
+          {
+            "name": "timestamp",
+            "type": "i64"
+          }
+        ]
+      }
+    }
+  ]
+}
