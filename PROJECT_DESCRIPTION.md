@@ -172,7 +172,7 @@ pub struct PawVault {
 - Test 5: Input Validation - Ensures withdrawal transactions fail with empty or whitespace-only withdrawal reasons, maintaining audit trail requirements
 - Test 6: Unauthorized Access Prevention - Validates that only authorized shelter authorities can withdraw funds from their animals' vaults, testing both wrong signer and wrong PDA scenarios
 
-### Running Tests
+### Running Tests solana anchor program
 
 ```bash
 # navigate to program folder anchor_project/pawprint
@@ -180,8 +180,20 @@ pub struct PawVault {
 anchor test
 ```
 
+### Testing Solana Dapp (frontend)
+
+```bash
+# navigate to program folder frontend/pawprint4
+# run yarn install deps
+yarn
+
+# run yarn dev
+run yarn dev
+```
+
 ### Additional Notes for Evaluators
 
 [TODO: Add any specific notes or context that would help evaluators understand your project better]
 
-    Test on Android or desktop for full functionality demonstration Loading PAWPRiNT dapp on iOS mobile web browser may show wallet selection dialog without wallet options
+    - Deployed on DEVNET
+    - Test on Android or desktop for full functionality demonstration Loading PAWPRiNT dapp on iOS mobile web browser may show wallet selection dialog without wallet options
