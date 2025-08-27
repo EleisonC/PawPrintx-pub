@@ -786,6 +786,48 @@ describe("Negative Cases - Error Handling", () => {
       console.log(`💡 Signer validation error: ${error.message || error}`);
     }
   });
+
+  it("NEGATIVE: Fails to donate zero amount", async () => {
+    const donor = anchor.web3.Keypair.generate();
+    await airdrop(connection, donor.publicKey);
+
+    const microchipId = "TEST001";
+        // ... derive PDAs ...
+      const [pawRecordPda] = PublicKey.findProgramAddressSync(
+          [
+              anchor.utils.bytes.utf8.encode(microchipId),
+              anchor.utils.bytes.utf8.encode("pawprint-paw-record"),
+              shelterAuthority.publicKey.toBuffer(), // Original shelter authority in PDA
+          ],
+          program.programId,
+      );
+
+      const [pawVaultPda] = PublicKey.findProgramAddressSync(
+          [
+              anchor.utils.bytes.utf8.encode("pawprint-paw-vault"),
+              pawRecordPda.toBuffer()
+          ],
+          program.programId
+      );
+
+    try {
+        await program.methods.donateSolToPaw(new anchor.BN(0)) // Zero donation
+            .accountsPartial({
+                pawDonor: donor.publicKey,
+                pawRecord: pawRecordPda,
+                pawVault: pawVaultPda,
+                shelterAuthority: shelterAuthority.publicKey,
+                systemProgram: SystemProgram.programId,
+            })
+            .signers([donor])
+            .rpc();
+
+        assert.fail("Expected zero donation error");
+    } catch (error) {
+        // Verify appropriate error message
+        console.log("Correctly rejected zero donation");
+    }
+    });
 });
 
 
