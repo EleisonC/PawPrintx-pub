@@ -7,7 +7,7 @@
 ## Project Overview
 
 ### Description
-#### 🐾 PAWPRiNT - Donate A Sol To A Paw In Need
+#### 🐾 PAWPRiNT - Donate A Sol To A Paw In Need (Crowdfunding)
 A decentralized platform for animal shelters to register and create donation vaults for animals(paws) in their care, built on Solana blockchain
 
 ### Key Features
@@ -183,12 +183,15 @@ anchor test
 ### Testing Solana Dapp (frontend)
 
 ```bash
+# configure your wallet(phantom to devnet)
 # navigate to program folder frontend/pawprint4
 # run yarn install deps
 yarn
 
 # run yarn dev
 run yarn dev
+
+# HAPPY EXPLORATION
 ```
 
 ### Additional Notes for Evaluators
