@@ -1,7 +1,7 @@
 "use client"
 
 import { AnchorProvider, BN, Program, setProvider } from "@coral-xyz/anchor"
-import { clusterApiUrl, Connection, PublicKey, SystemProgram, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js"
+import { clusterApiUrl, Connection, LAMPORTS_PER_SOL, PublicKey, SystemProgram, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js"
 import { useAnchorWallet } from "@solana/wallet-adapter-react"
 import { useEffect, useState } from "react"
 import idlJson from "../pawprint.json"
@@ -15,6 +15,23 @@ export default function PawPrintDonate() {
   const [isLoading, setIsLoading] = useState(false)
   const [paws, setPaws] = useState([])
   const [dataRefreshKey, setDataRefreshKey] = useState(0)
+  const [solPrice, setSolPrice] = useState(0)
+
+  const fetchSolPrice = async () => {
+    try {
+      const response = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd")
+      const data = await response.json()
+      setSolPrice(data.solana.usd)
+    } catch (error) {
+      console.error("Error fetching SOL price:", error)
+    }
+  }
+
+  useEffect(() => {
+    fetchSolPrice()
+    const interval = setInterval(fetchSolPrice, 5 * 60 * 1000) // Update every 5 minutes
+    return () => clearInterval(interval)
+  }, [])
 
   function getProvider() {
     if (!myWallet) return null
@@ -119,7 +136,8 @@ export default function PawPrintDonate() {
       }
     }, [paw.pubkey])
 
-    const solBalance = (vaultBalance / 1000000000).toFixed(4)
+    const solBalance = (vaultBalance / LAMPORTS_PER_SOL).toFixed(4)
+    const usdValue = (Number.parseFloat(solBalance) * solPrice).toFixed(2)
 
     const getPawVaultPda = () => {
       try {
@@ -175,34 +193,44 @@ export default function PawPrintDonate() {
 
     return (
       <div className="bg-white/80 backdrop-blur-sm border border-slate-200/60 rounded-2xl p-4 sm:p-6 w-full shadow-lg shadow-slate-900/5 mb-6 hover:shadow-xl hover:shadow-slate-900/10 transition-all duration-300">
-        <div className="flex flex-col sm:flex-row justify-between items-start gap-4 sm:gap-0 mb-6">
+        <div className="flex flex-col sm:flex-row justify-between items-start mb-4 sm:mb-6 gap-3 sm:gap-0">
           <div className="w-full sm:w-auto">
-            <h3 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight mb-2">{paw.name}</h3>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-slate-600 uppercase tracking-wide">Balance</span>
-              <span className="text-xl sm:text-2xl font-bold text-cyan-600">{solBalance} SOL</span>
+            <h3 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight mb-2 break-words">
+              {paw.name}
+            </h3>
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Balance</span>
+                <p className="text-xs sm:text-sm font-bold">
+                  <span className="text-cyan-600">{solBalance} SOL</span>
+                  <span className="text-slate-600 mx-2">|</span>
+                  <span className="text-slate-800">${usdValue} USD</span>
+                </p>
             </div>
           </div>
           <div className="w-full sm:w-auto sm:text-right">
-            <div className="bg-gradient-to-r from-cyan-50 to-blue-50 px-3 sm:px-4 py-2 rounded-xl border border-cyan-200 text-center sm:text-right">
-              <span className="text-sm font-medium text-cyan-700">Active Vault</span>
+             <div className="bg-gradient-to-r from-cyan-50 to-blue-50 px-3 sm:px-4 py-2 rounded-xl border border-cyan-200">
+              <span className="text-xs sm:text-sm font-medium text-cyan-700">Active Vault</span>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-6">
           <div className="space-y-2">
-            <span className="text-sm font-medium text-slate-600 uppercase tracking-wide">Microchip ID</span>
-            <p className="text-base sm:text-lg font-mono text-slate-900 bg-slate-50 px-3 py-2 rounded-lg border break-all">
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Microchip ID</span>
+            <p className="text-sm sm:text-lg font-mono text-slate-900 bg-slate-50 px-3 py-2 rounded-lg border break-all">
               {paw.microchipId}
             </p>
           </div>
           <div className="space-y-2">
-            <span className="text-sm font-medium text-slate-600 uppercase tracking-wide">Live Balance</span>
-            <p className="text-base sm:text-lg font-mono text-slate-700">{solBalance} SOL</p>
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Live Balance</span>
+            <p className="text-xs sm:text-sm font-mono">
+              <span className="text-cyan-600">{solBalance} SOL</span>
+              <span className="text-slate-600 mx-2">|</span>
+              <span className="text-slate-800">${usdValue} USD</span>
+            </p>
           </div>
           <div className="space-y-2">
-            <span className="text-sm font-medium text-slate-600 uppercase tracking-wide">Authority</span>
+            <span className="text-xs sm:text-xs font-medium text-slate-600 uppercase tracking-wide">Authority</span>
             <button
               onClick={() => copyToClipboard(paw.shelterAuthority.toString(), "authority")}
               className="text-sm font-mono text-slate-700 bg-slate-50 px-3 py-2 rounded-lg border hover:bg-slate-100 transition-colors cursor-pointer text-left w-full break-all"
@@ -212,7 +240,7 @@ export default function PawPrintDonate() {
             </button>
           </div>
           <div className="space-y-2">
-            <span className="text-sm font-medium text-slate-600 uppercase tracking-wide">Vault Address</span>
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Vault Address</span>
             <button
               onClick={() => copyToClipboard(getPawVaultPda()?.toString() || "Unable to derive PDA", "vault")}
               className="text-sm font-mono text-slate-700 bg-slate-50 px-3 py-2 rounded-lg border hover:bg-slate-100 transition-colors cursor-pointer text-left w-full break-all"

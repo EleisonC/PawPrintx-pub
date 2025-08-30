@@ -7,7 +7,7 @@ import { Input } from "../../components/ui/input"
 import { Button } from "../../components/ui/button"
 import idlJson from "../pawprint.json"
 import { AnchorProvider, BN, Program, setProvider } from "@coral-xyz/anchor"
-import { clusterApiUrl, Connection, PublicKey, SystemProgram, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js"
+import { clusterApiUrl, Connection, LAMPORTS_PER_SOL, PublicKey, SystemProgram, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js"
 import type { Pawprint } from "../pawprint"
 import { Buffer } from "buffer"
 import bs58 from "bs58"
@@ -22,6 +22,7 @@ export default function RegisterShelter() {
   const [shelterPaws, setShelterPaws] = useState([])
   const [isLoading, setIsLoading] = useState(false)
   const [dataRefreshKey, setDataRefreshKey] = useState(0) // Force refresh trigger
+  const [solPrice, setSolPrice] = useState(0) // Added SOL price state for USD conversion
 
   // View states
   const [showRegisterForm, setShowRegisterForm] = useState(false)
@@ -281,7 +282,8 @@ export default function RegisterShelter() {
       }
     }, [paw.pubkey])
 
-    const solBalance = (vaultBalance / 1000000000).toFixed(4)
+    const solBalance = (vaultBalance / LAMPORTS_PER_SOL).toFixed(4)
+    const usdValue = (Number.parseFloat(solBalance) * solPrice).toFixed(2)
 
     const copyToClipboard = async (text, field) => {
       try {
@@ -348,13 +350,17 @@ export default function RegisterShelter() {
             <h3 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight mb-2 break-words">
               {paw.name}
             </h3>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Balance</span>
-              <span className="text-xl sm:text-2xl font-bold text-cyan-600">{solBalance} SOL</span>
+                <p className="text-xs sm:text-sm font-bold">
+                  <span className="text-cyan-600">{solBalance} SOL</span>
+                  <span className="text-slate-600 mx-2">|</span>
+                  <span className="text-slate-800">${usdValue} USD</span>
+                </p>
             </div>
           </div>
           <div className="w-full sm:w-auto sm:text-right">
-            <div className="bg-gradient-to-r from-cyan-50 to-blue-50 px-3 sm:px-4 py-2 rounded-xl border border-cyan-200">
+             <div className="bg-gradient-to-r from-cyan-50 to-blue-50 px-3 sm:px-4 py-2 rounded-xl border border-cyan-200">
               <span className="text-xs sm:text-sm font-medium text-cyan-700">Active Vault</span>
             </div>
           </div>
@@ -369,10 +375,14 @@ export default function RegisterShelter() {
           </div>
           <div className="space-y-2">
             <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Live Balance</span>
-            <p className="text-sm sm:text-lg font-mono text-slate-700">{solBalance} SOL</p>
+            <p className="text-xs sm:text-sm font-mono">
+              <span className="text-cyan-600">{solBalance} SOL</span>
+              <span className="text-slate-600 mx-2">|</span>
+              <span className="text-slate-800">${usdValue} USD</span>
+            </p>
           </div>
           <div className="space-y-2">
-            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Authority</span>
+            <span className="text-xs sm:text-xs font-medium text-slate-600 uppercase tracking-wide">Authority</span>
             <button
               onClick={() => copyToClipboard(paw.shelterAuthority.toString(), "authority")}
               className="text-xs sm:text-sm font-mono text-slate-700 bg-slate-50 px-3 py-2 rounded-lg border hover:bg-slate-100 transition-colors cursor-pointer text-left w-full break-all"
@@ -1066,11 +1076,7 @@ export default function RegisterShelter() {
       throw error
     }
   }
-
-
-
   
-
   const getPawVaultPda = (pawRecordPda) => {
     try {
       const [pawVaultPda] = PublicKey.findProgramAddressSync(
@@ -1083,6 +1089,22 @@ export default function RegisterShelter() {
       return null
     }
   }
+
+  const fetchSolPrice = async () => {
+    try {
+      const response = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd")
+      const data = await response.json()
+      setSolPrice(data.solana.usd)
+    } catch (error) {
+      console.error("Error fetching SOL price:", error)
+    }
+  }
+
+  useEffect(() => {
+    fetchSolPrice()
+    const interval = setInterval(fetchSolPrice, 5 * 60 * 1000) // Update every 5 minutes
+    return () => clearInterval(interval)
+  }, [])
 
   return <RegisterShelterForm />
 }
