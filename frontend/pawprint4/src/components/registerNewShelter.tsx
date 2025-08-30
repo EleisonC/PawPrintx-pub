@@ -1,92 +1,102 @@
-import { useEffect, useState } from "react";
-import { useConnection, useAnchorWallet } from "@solana/wallet-adapter-react";
-import { Label } from './label'
-import { Input } from './input'
-import idlJson  from '../pawprint.json'
-import { AnchorProvider, BN, Program, setProvider} from "@coral-xyz/anchor";
-import { clusterApiUrl, Connection, PublicKey, SystemProgram, type GetProgramAccountsConfig, type PublicKeyInitData, SYSVAR_CLOCK_PUBKEY} from "@solana/web3.js";
-import type { Pawprint } from "../pawprint";
-import { Button } from "./button";
-import { Buffer } from 'buffer'
-import bs58 from 'bs58'
-const programID = new PublicKey(idlJson.address);
+"use client"
+
+import { useEffect, useState } from "react"
+import { useAnchorWallet } from "@solana/wallet-adapter-react"
+import { Label } from "../../components/ui/label"
+import { Input } from "../../components/ui/input"
+import { Button } from "../../components/ui/button"
+import idlJson from "../pawprint.json"
+import { AnchorProvider, BN, Program, setProvider } from "@coral-xyz/anchor"
+import { clusterApiUrl, Connection, PublicKey, SystemProgram, SYSVAR_CLOCK_PUBKEY } from "@solana/web3.js"
+import type { Pawprint } from "../pawprint"
+import { Buffer } from "buffer"
+import bs58 from "bs58"
+const programID = new PublicKey(idlJson.address)
 
 export default function RegisterShelter() {
-  const myWallet = useAnchorWallet();
-  const connection = new Connection(clusterApiUrl("devnet"), "confirmed");
-  
+  const myWallet = useAnchorWallet()
+  const connection = new Connection(clusterApiUrl("devnet"), "confirmed")
+
   // Main state management
-  const [shelterData, setShelterData] = useState([]);
-  const [shelterPaws, setShelterPaws] = useState([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [dataRefreshKey, setDataRefreshKey] = useState(0); // Force refresh trigger
+  const [shelterData, setShelterData] = useState([])
+  const [shelterPaws, setShelterPaws] = useState([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [dataRefreshKey, setDataRefreshKey] = useState(0) // Force refresh trigger
 
   // View states
-  const [showRegisterForm, setShowRegisterForm] = useState(false);
-  const [showPawForm, setShowPawForm] = useState(false);
+  const [showRegisterForm, setShowRegisterForm] = useState(false)
+  const [showPawForm, setShowPawForm] = useState(false)
+
+  // Form states for Paw Vault
+  // const [microchipId, setMicrochipId] = useState("")
+  // const [pawName, setPawName] = useState("")
+  // const [breed, setBreed] = useState("")
+  // const [metadataUri, setMetadataUri] = useState("")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errors, setErrors] = useState({})
 
   // Computed states
-  const hasActiveShelter = shelterData && shelterData.length > 0;
-  const anchProvider = getProvider();
-  const isOwner = hasActiveShelter && 
-    anchProvider?.publicKey?.toString() === shelterData[0]?.shelterAuthority?.toString();
+  const hasActiveShelter = shelterData && shelterData.length > 0
+  const anchProvider = getProvider()
+  const isOwner =
+    hasActiveShelter && anchProvider?.publicKey?.toString() === shelterData[0]?.shelterAuthority?.toString()
 
   function getProvider() {
-    if (!myWallet) return null;
+    if (!myWallet) return null
     const provider = new AnchorProvider(connection, myWallet, {
       commitment: "confirmed",
-    });
-    setProvider(provider);
-    return provider;
+    })
+    setProvider(provider)
+    return provider
   }
 
   // Auto-load shelter data when wallet connects or changes
   useEffect(() => {
     const loadInitialData = async () => {
       if (!anchProvider?.publicKey) {
-        setShelterData([]);
-        setShelterPaws([]);
-        return;
+        setShelterData([])
+        setShelterPaws([])
+        return
       }
 
       try {
-        setIsLoading(true);
-        
+        setIsLoading(true)
+
         // Load shelter data
-        const shelters = await getMyShelters();
-        setShelterData(shelters || []);
-        
+        const shelters = await getMyShelters()
+        setShelterData(shelters || [])
+
         // Auto-load paws if shelter exists
         if (shelters && shelters.length > 0) {
-          const paws = await getMyShelterPaws();
-          setShelterPaws(paws || []);
+          const paws = await getMyShelterPaws()
+          setShelterPaws(paws || [])
         }
       } catch (error) {
-        console.error('Failed to load initial data:', error);
+        console.error("Failed to load initial data:", error)
       } finally {
-        setIsLoading(false);
+        setIsLoading(false)
       }
-    };
+    }
 
-    loadInitialData();
-  }, [anchProvider?.publicKey, dataRefreshKey]); // dataRefreshKey forces reload
+    loadInitialData()
+  }, [anchProvider?.publicKey, dataRefreshKey]) // dataRefreshKey forces reload
 
   // Force refresh function
   const refreshData = () => {
-    setDataRefreshKey(prev => prev + 1);
-  };
+    setDataRefreshKey((prev) => prev + 1)
+  }
 
   const getMyShelters = async () => {
     try {
-      const anchProvider = getProvider();
+      const anchProvider = getProvider()
       if (!anchProvider) {
-        console.log("No anchor provider found");
-        return [];
+        console.log("No anchor provider found")
+        return []
       }
-      
-      const program = new Program<Pawprint>(idlJson, anchProvider);
-      const discriminatorBytes = new Uint8Array([175, 93, 120, 104, 28, 246, 41, 84]);
-      const discriminatorBase58 = bs58.encode(discriminatorBytes);
+
+      const program = new Program<Pawprint>(idlJson, anchProvider)
+      const discriminatorBytes = new Uint8Array([175, 93, 120, 104, 28, 246, 41, 84])
+      const discriminatorBase58 = bs58.encode(discriminatorBytes)
 
       const config = {
         commitment: "finalized",
@@ -94,38 +104,39 @@ export default function RegisterShelter() {
           {
             memcmp: {
               bytes: discriminatorBase58,
-              offset: 0
-            }
-          }
-        ]
-      };
+              offset: 0,
+            },
+          },
+        ],
+      }
 
-      const shelterAccounts = await connection.getParsedProgramAccounts(programID, config);
-      
+      const shelterAccounts = await connection.getParsedProgramAccounts(programID, config)
+
       const shelterData = await Promise.all(
-        shelterAccounts.map(async shelterRecord => ({
+        shelterAccounts.map(async (shelterRecord) => ({
           ...(await program.account.shelterRecord.fetch(shelterRecord.pubkey)),
-          pubkey: shelterRecord.pubkey
-        }))
-      );
+          pubkey: shelterRecord.pubkey,
+        })),
+      )
 
-      console.log("Fetched shelter data:", shelterData);
-      return shelterData;
-
+      console.log("Fetched shelter data:", shelterData)
+      return shelterData
     } catch (error) {
-      console.error("Error fetching shelters:", error);
-      return [];
+      console.error("Error fetching shelters:", error)
+      return []
     }
-  };
+  }
 
   const getMyShelterPaws = async () => {
     try {
-      const anchProvider = getProvider();
-      if (!anchProvider) return [];
-      
-      const program = new Program(idlJson, anchProvider);
-      const discriminatorBytes = new Uint8Array([51, 85, 221, 170, 17, 89, 98, 122]);
-      const discriminatorBase58 = bs58.encode(discriminatorBytes);
+      const anchProvider = getProvider()
+      if (!anchProvider) return []
+
+      console.log("[v0] Starting to fetch shelter paws...")
+
+      const program = new Program(idlJson, anchProvider)
+      const discriminatorBytes = new Uint8Array([51, 85, 221, 170, 17, 89, 98, 122])
+      const discriminatorBase58 = bs58.encode(discriminatorBytes)
 
       const config = {
         commitment: "finalized",
@@ -133,715 +144,945 @@ export default function RegisterShelter() {
           {
             memcmp: {
               bytes: discriminatorBase58,
-              offset: 0
-            }
+              offset: 0,
+            },
           },
           {
             memcmp: {
               bytes: anchProvider.publicKey.toBase58(),
-              offset: 8 // Offset where shelterAuthority is stored in the account data
-            }
-          }
-        ]
-      };
-      
-      const pawAccounts = await connection.getParsedProgramAccounts(programID, config);
-      const pawRecords = await Promise.all(
-        pawAccounts.map(async pawRecord => ({
-          ...(await program.account.pawRecord.fetch(pawRecord.pubkey)),
-          pubkey: pawRecord.pubkey
-        }))
-      );
+              offset: 8,
+            },
+          },
+        ],
+      }
 
-       // Additional client-side filter as backup to ensure we only get our paws
-      const myPawRecords = pawRecords.filter(paw => 
-        paw.shelterAuthority.toString() === anchProvider.publicKey.toString()
-      );
+      const pawAccounts = await connection.getParsedProgramAccounts(programID, config)
 
-      console.log("Fetched my shelter's paw records:", myPawRecords);
-      return myPawRecords;
+      const batchSize = 5
+      const pawRecords = []
 
+      for (let i = 0; i < pawAccounts.length; i += batchSize) {
+        const batch = pawAccounts.slice(i, i + batchSize)
+        const batchResults = await Promise.all(
+          batch.map(async (pawRecord) => ({
+            ...(await program.account.pawRecord.fetch(pawRecord.pubkey)),
+            pubkey: pawRecord.pubkey,
+          })),
+        )
+        pawRecords.push(...batchResults)
+
+        if (i + batchSize < pawAccounts.length) {
+          await new Promise((resolve) => setTimeout(resolve, 100))
+        }
+      }
+
+      const myPawRecords = pawRecords.filter(
+        (paw) => paw.shelterAuthority.toString() === anchProvider.publicKey.toString(),
+      )
+
+      console.log("[v0] Fetched my shelter's paw records:", myPawRecords)
+      return myPawRecords
     } catch (error) {
-      console.error("Error fetching paws:", error);
-      return [];
+      console.error("Error fetching paws:", error)
+      return []
     }
-  };
+  }
 
   // Show My Shelter Component
   const ShowMyShelter = () => {
-    if (!hasActiveShelter || !isOwner) return null;
+    if (!hasActiveShelter || !isOwner) return null
 
-    const shelter = shelterData[0];
+    const shelter = shelterData[0]
 
     const truncateAddress = (address) => {
-      if (!address) return '';
-      const addressStr = address.toString ? address.toString() : String(address);
-      if (addressStr.length < 10) return addressStr;
-      return `${addressStr.slice(0, 6)}...${addressStr.slice(-4)}`;
-    };
+      if (!address) return ""
+      const addressStr = address.toString ? address.toString() : String(address)
+      if (addressStr.length < 10) return addressStr
+      return `${addressStr.slice(0, 6)}...${addressStr.slice(-4)}`
+    }
 
     return (
-      <div className="bg-white border border-gray-300 rounded-lg p-4 w-full shadow-sm mb-4">
-        <div className="flex justify-between items-center mb-3">
-          <h2 className="text-lg font-bold text-black">My Shelter</h2>
-          <span className={`text-xs font-semibold px-2 py-1 rounded ${
-            shelter?.verifiedStatus 
-              ? 'bg-green-100 text-green-700' 
-              : 'bg-red-100 text-red-600'
-          }`}>
-            {shelter?.verifiedStatus ? "Verified" : "Not Verified"}
+      <div className="bg-white/80 backdrop-blur-sm border border-slate-200/60 rounded-2xl p-4 sm:p-6 lg:p-8 w-full shadow-lg shadow-slate-900/5 mb-6 sm:mb-8">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 sm:mb-6 gap-3 sm:gap-0">
+          <h2 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight">My Shelter</h2>
+          <span
+            className={`text-xs sm:text-sm font-medium px-3 sm:px-4 py-2 rounded-full ${
+              shelter?.verifiedStatus
+                ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                : "bg-amber-50 text-amber-700 border border-amber-200"
+            }`}
+          >
+            {shelter?.verifiedStatus ? "✓ Verified" : "⏳ Pending Verification"}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 text-xs mb-4">
-          <div>
-            <span className="font-semibold text-black">Name:</span>
-            <p className="text-gray-700">{shelter?.name || 'Happy Shelter'}</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
+          <div className="space-y-2">
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Shelter Name</span>
+            <p className="text-base sm:text-lg font-medium text-slate-900 break-words">
+              {shelter?.name || "Happy Shelter"}
+            </p>
           </div>
-          <div>
-            <span className="font-semibold text-black">Email:</span>
-            <p className="text-gray-700">{shelter?.email || 'info@happyshelter.org'}</p>
+          <div className="space-y-2">
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Contact Email</span>
+            <p className="text-base sm:text-lg text-slate-700 break-words">
+              {shelter?.email || "info@happyshelter.org"}
+            </p>
           </div>
-          <div>
-            <span className="font-semibold text-black">Phone:</span>
-            <p className="text-gray-700">{shelter?.phone || '+256700000000'}</p>
+          <div className="space-y-2">
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Phone Number</span>
+            <p className="text-base sm:text-lg text-slate-700">{shelter?.phone || "+256700000000"}</p>
           </div>
-          <div>
-            <span className="font-semibold text-black">Authority:</span>
-            <p className="text-gray-700 font-mono">{truncateAddress(shelter?.shelterAuthority)}</p>
+          <div className="space-y-2">
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Authority</span>
+            <p className="text-sm sm:text-lg font-mono text-slate-700 bg-slate-50 px-3 py-1 rounded-lg border break-all">
+              {truncateAddress(shelter?.shelterAuthority)}
+            </p>
           </div>
         </div>
 
-        <div className="border-t border-gray-200 pt-3">
-          <p className="text-xs text-gray-500">
-            Shelter Owner Dashboard - Only you can see this card
+        <div className="border-t border-slate-200 pt-4 sm:pt-6">
+          <p className="text-xs sm:text-sm text-slate-500 flex items-center gap-2">
+            <span className="w-2 h-2 bg-cyan-500 rounded-full flex-shrink-0"></span>
+            <span>Shelter Owner Dashboard - Only you can see this information</span>
           </p>
         </div>
       </div>
-    );
-  };
+    )
+  }
 
   // Paw Card Component
   const PawCard = ({ paw, onRefresh }) => {
-    const [donateAmount, setDonateAmount] = useState(0);
-    const [withdrawAmount, setWithdrawAmount] = useState('');
-    const [withdrawReason, setWithdrawReason] = useState('');
-    const [isProcessing, setIsProcessing] = useState(false);
+    const [donateAmount, setDonateAmount] = useState(0)
+    const [withdrawAmount, setWithdrawAmount] = useState("")
+    const [withdrawReason, setWithdrawReason] = useState("")
+    const [isProcessing, setIsProcessing] = useState(false)
+    const [copiedField, setCopiedField] = useState("")
+    const [vaultBalance, setVaultBalance] = useState(0)
 
-    const solBalance = (paw.balance / 1000000000).toFixed(4);
-    
+    useEffect(() => {
+      const fetchBalance = async () => {
+        try {
+          await new Promise((resolve) => setTimeout(resolve, Math.random() * 1000))
+
+          const pawVaultPda = getPawVaultPda(paw.pubkey)
+          if (pawVaultPda) {
+            const balance = await connection.getBalance(pawVaultPda)
+            setVaultBalance(balance)
+          }
+        } catch (error) {
+          console.error("Error fetching vault balance:", error)
+          setVaultBalance(0)
+        }
+      }
+
+      if (paw.pubkey) {
+        fetchBalance()
+      }
+    }, [paw.pubkey])
+
+    const solBalance = (vaultBalance / 1000000000).toFixed(4)
+
+    const copyToClipboard = async (text, field) => {
+      try {
+        await navigator.clipboard.writeText(text)
+        setCopiedField(field)
+        setTimeout(() => setCopiedField(""), 2000)
+      } catch (error) {
+        console.error("Failed to copy:", error)
+      }
+    }
+
     const truncateAddress = (address) => {
-      if (!address) return '';
-      const addressStr = address.toString ? address.toString() : String(address);
-      if (addressStr.length < 10) return addressStr;
-      return `${addressStr.slice(0, 6)}...${addressStr.slice(-4)}`;
-    };
+      if (!address) return ""
+      const addressStr = address.toString ? address.toString() : String(address)
+      if (addressStr.length < 10) return addressStr
+      return `${addressStr.slice(0, 6)}...${addressStr.slice(-4)}`
+    }
 
-    const isOwner = anchProvider?.publicKey?.toString() === paw.shelterAuthority?.toString();
+    const isOwner = anchProvider?.publicKey?.toString() === paw.shelterAuthority?.toString()
 
     const handleDonate = async () => {
-      if (donateAmount <= 0) return;
+      if (donateAmount <= 0) return
 
-      const lamports = new BN(donateAmount * 1000000000);
-      
-      setIsProcessing(true);
+      const lamports = new BN(donateAmount * 1000000000)
+
+      setIsProcessing(true)
       try {
-        await handleDonateToPaw(paw.pubkey, paw.pawVault, lamports, paw.shelterAuthority);
-        setDonateAmount(0);
-        if (onRefresh) onRefresh();
+        await handleDonateToPaw(paw.pubkey, paw.pawVault, lamports, paw.shelterAuthority)
+        setDonateAmount(0)
+        if (onRefresh) onRefresh()
       } catch (error) {
-        console.error('Donation failed:', error);
+        console.error("Donation failed:", error)
       } finally {
-        setIsProcessing(false);
+        setIsProcessing(false)
       }
-    };
+    }
 
     const handleWithdraw = async () => {
-      if (!withdrawAmount || parseFloat(withdrawAmount) <= 0 || !withdrawReason.trim()) return;
-      
-      setIsProcessing(true);
+      if (!withdrawAmount || Number.parseFloat(withdrawAmount) <= 0 || !withdrawReason.trim()) return
+
+      setIsProcessing(true)
       try {
         await handleWithdrawToPawShelter(
-          paw.pubkey, 
-          new BN(parseFloat(withdrawAmount) * 1000000000),
-          withdrawReason.trim()
-        );
-        setWithdrawAmount('');
-        setWithdrawReason('');
-        if (onRefresh) onRefresh();
+          paw.pubkey,
+          new BN(Number.parseFloat(withdrawAmount) * 1000000000),
+          withdrawReason.trim(),
+        )
+        setWithdrawAmount("")
+        setWithdrawReason("")
+        if (onRefresh) onRefresh()
       } catch (error) {
-        console.error('Withdrawal failed:', error);
+        console.error("Withdrawal failed:", error)
       } finally {
-        setIsProcessing(false);
+        setIsProcessing(false)
       }
-    };
+    }
+
+    const displayVaultAddress = getPawVaultPda(paw.pubkey)
 
     return (
-      <div className="bg-white border border-gray-300 rounded-lg p-4 w-full shadow-sm mb-4">
-        <div className="flex justify-between items-center mb-3">
-          <h3 className="text-lg font-bold text-black">{paw.name}</h3>
-          <span className="text-sm font-semibold text-black">{solBalance} SOL</span>
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 text-xs mb-4">
-          <div>
-            <span className="font-semibold text-black">Microchip:</span>
-            <p className="text-gray-700 font-mono">{paw.microchipId}</p>
+      <div className="bg-white/80 backdrop-blur-sm border border-slate-200/60 rounded-2xl p-4 sm:p-6 w-full shadow-lg shadow-slate-900/5 mb-4 sm:mb-6 hover:shadow-xl hover:shadow-slate-900/10 transition-all duration-300">
+        <div className="flex flex-col sm:flex-row justify-between items-start mb-4 sm:mb-6 gap-3 sm:gap-0">
+          <div className="w-full sm:w-auto">
+            <h3 className="text-xl sm:text-2xl font-semibold text-slate-900 tracking-tight mb-2 break-words">
+              {paw.name}
+            </h3>
+            <div className="flex items-center gap-2">
+              <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Balance</span>
+              <span className="text-xl sm:text-2xl font-bold text-cyan-600">{solBalance} SOL</span>
+            </div>
           </div>
-          <div>
-            <span className="font-semibold text-black">Balance:</span>
-            <p className="text-gray-700">{paw.balance.toString()}</p>
-          </div>
-          <div>
-            <span className="font-semibold text-black">Authority:</span>
-            <p className="text-gray-700 font-mono">{truncateAddress(paw.shelterAuthority)}</p>
-          </div>
-          <div>
-            <span className="font-semibold text-black">Vault:</span>
-            <p className="text-gray-700 font-mono">{truncateAddress(paw.pawVault)}</p>
+          <div className="w-full sm:w-auto sm:text-right">
+            <div className="bg-gradient-to-r from-cyan-50 to-blue-50 px-3 sm:px-4 py-2 rounded-xl border border-cyan-200">
+              <span className="text-xs sm:text-sm font-medium text-cyan-700">Active Vault</span>
+            </div>
           </div>
         </div>
 
-        <div className="border-t border-gray-200 pt-3">
-          <div className="mb-3">
-            <label className="block text-xs font-semibold text-black mb-1">
-              Donate to {paw.name}
-            </label>
-            <div className="flex gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4 sm:mb-6">
+          <div className="space-y-2">
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Microchip ID</span>
+            <p className="text-sm sm:text-lg font-mono text-slate-900 bg-slate-50 px-3 py-2 rounded-lg border break-all">
+              {paw.microchipId}
+            </p>
+          </div>
+          <div className="space-y-2">
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Live Balance</span>
+            <p className="text-sm sm:text-lg font-mono text-slate-700">{solBalance} SOL</p>
+          </div>
+          <div className="space-y-2">
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Authority</span>
+            <button
+              onClick={() => copyToClipboard(paw.shelterAuthority.toString(), "authority")}
+              className="text-xs sm:text-sm font-mono text-slate-700 bg-slate-50 px-3 py-2 rounded-lg border hover:bg-slate-100 transition-colors cursor-pointer text-left w-full break-all"
+              title="Click to copy full address"
+            >
+              {copiedField === "authority" ? "Copied!" : truncateAddress(paw.shelterAuthority)}
+            </button>
+          </div>
+          <div className="space-y-2">
+            <span className="text-xs sm:text-sm font-medium text-slate-600 uppercase tracking-wide">Vault Address</span>
+            <button
+              onClick={() => copyToClipboard(displayVaultAddress?.toString() || "", "vault")}
+              className="text-xs sm:text-sm font-mono text-slate-700 bg-slate-50 px-3 py-2 rounded-lg border hover:bg-slate-100 transition-colors cursor-pointer text-left w-full break-all"
+              title="Click to copy full address"
+            >
+              {copiedField === "vault" ? "Copied!" : truncateAddress(displayVaultAddress)}
+            </button>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-200 pt-4 sm:pt-6 space-y-4 sm:space-y-6">
+          <div>
+            <label className="block text-sm font-semibold text-slate-900 mb-3">💝 Donate to {paw.name}</label>
+            <div className="flex flex-col sm:flex-row gap-3">
               <Input
                 type="number"
-                step="0.001"
+                step="0.0001"
                 min="0"
                 placeholder="Amount in SOL"
                 value={donateAmount}
                 onChange={(e) => setDonateAmount(e.target.value)}
-                className="flex-1 text-xs"
+                className="flex-1 h-11 sm:h-12 text-base border-slate-300 focus:border-cyan-500 focus:ring-cyan-500"
                 disabled={isProcessing}
               />
               <Button
                 onClick={handleDonate}
-                disabled={!donateAmount || parseFloat(donateAmount) <= 0 || isProcessing}
-                className="px-3 py-1 text-xs"
+                disabled={!donateAmount || Number.parseFloat(donateAmount) <= 0 || isProcessing}
+                className="w-full sm:w-auto px-4 sm:px-6 h-11 sm:h-12 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-medium rounded-xl shadow-lg shadow-cyan-500/25 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300"
               >
-                {isProcessing ? 'Donating...' : 'Donate'}
+                {isProcessing ? "Donating..." : "Donate"}
               </Button>
             </div>
           </div>
 
           {isOwner && (
-            <div>
-              <label className="block text-xs font-semibold text-black mb-1">
-                Withdraw (Owner Only)
-              </label>
-              <div className="space-y-2">
-                <div className="flex gap-2">
+            <div className="bg-slate-50 rounded-xl p-3 sm:p-4 border border-slate-200">
+              <label className="block text-sm font-semibold text-slate-900 mb-3">🏦 Withdraw Funds (Owner Only)</label>
+              <div className="space-y-3">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <Input
                     type="number"
-                    step="0.001"
+                    step="0.0001"
                     min="0"
                     max={solBalance}
                     placeholder="Amount in SOL"
                     value={withdrawAmount}
                     onChange={(e) => setWithdrawAmount(e.target.value)}
-                    className="flex-1 text-xs"
+                    className="flex-1 h-10 sm:h-11 text-base border-slate-300 focus:border-orange-500 focus:ring-orange-500"
                     disabled={isProcessing}
                   />
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-3">
                   <Input
                     type="text"
                     placeholder="Withdrawal reason (required)"
                     value={withdrawReason}
                     onChange={(e) => setWithdrawReason(e.target.value)}
-                    className="flex-1 text-xs"
+                    className="flex-1 h-10 sm:h-11 text-base border-slate-300 focus:border-orange-500 focus:ring-orange-500"
                     disabled={isProcessing}
                     maxLength={100}
                   />
                   <Button
                     onClick={handleWithdraw}
                     disabled={
-                      !withdrawAmount || 
+                      !withdrawAmount ||
                       !withdrawReason.trim() ||
-                      parseFloat(withdrawAmount) <= 0 || 
-                      parseFloat(withdrawAmount) > parseFloat(solBalance) || 
+                      Number.parseFloat(withdrawAmount) <= 0 ||
+                      Number.parseFloat(withdrawAmount) > Number.parseFloat(solBalance) ||
                       isProcessing
                     }
-                    className="px-3 py-1 text-xs bg-red-600 hover:bg-red-700"
+                    className="w-full sm:w-auto px-4 h-10 sm:h-11 bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-medium rounded-lg"
                     variant="destructive"
                   >
-                    {isProcessing ? 'Withdrawing...' : 'Withdraw'}
+                    {isProcessing ? "Withdrawing..." : "Withdraw"}
                   </Button>
                 </div>
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                {paw.name}'s balance is {solBalance} SOL
+              <p className="text-xs sm:text-sm text-slate-600 mt-2 flex items-center gap-2">
+                <span className="w-2 h-2 bg-orange-500 rounded-full flex-shrink-0"></span>
+                <span>Available balance: {solBalance} SOL</span>
               </p>
             </div>
           )}
         </div>
       </div>
-    );
-  };
+    )
+  }
 
   // Register Shelter Form Component
   const RegisterShelterForm = () => {
-    const [shelterName, setShelterName] = useState("");
-    const [shelterEmail, setShelterEmail] = useState("");
-    const [phone, setPhone] = useState("");
-    const [shelterUri, setShelterUri] = useState("");
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [errors, setErrors] = useState({});
+    const [shelterName, setShelterName] = useState("")
+    const [shelterEmail, setShelterEmail] = useState("")
+    const [phone, setPhone] = useState("")
+    const [shelterUri, setShelterUri] = useState("")
+
+    const [microchipId, setMicrochipId] = useState("")
+    const [pawName, setPawName] = useState("")
+    const [breed, setBreed] = useState("")
+    const [metadataUri, setMetadataUri] = useState("")
+
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [errors, setErrors] = useState({})
 
     const validateForm = () => {
-      const newErrors = {};
-      
-      if (!shelterName.trim()) newErrors.shelterName = 'Shelter name is required';
-      if (!shelterEmail.trim()) newErrors.shelterEmail = 'Email address is required';
-      if (!phone.trim()) newErrors.phone = 'Phone number is required';
-      if (!shelterUri.trim()) newErrors.shelterUri = 'Shelter URI is required';
-      
-      setErrors(newErrors);
-      return Object.keys(newErrors).length === 0;
-    };
+      const newErrors = {}
 
-    const handleSubmit = async () => {
-      if (!validateForm()) return;
+      if (!shelterName.trim()) newErrors.shelterName = "Shelter name is required"
+      if (!shelterEmail.trim()) newErrors.shelterEmail = "Email address is required"
+      if (!phone.trim()) newErrors.phone = "Phone number is required"
+      if (!shelterUri.trim()) newErrors.shelterUri = "Shelter URI is required"
 
-      setIsSubmitting(true);
-      
-      try {
-        const anchProvider = getProvider();
-        const program = new Program(idlJson, anchProvider);
-        const [shelterRecordPda] = PublicKey.findProgramAddressSync(
-          [
-            Buffer.from("pawprint-shelter-record"),
-            anchProvider.publicKey.toBuffer()
-          ],
-          program.programId
-        );
+      setErrors(newErrors)
+      return Object.keys(newErrors).length === 0
+    }
 
-        const tx = await program.methods
-          .initializeShelter(shelterName, shelterEmail, phone, shelterUri)
-          .accountsStrict({
-            shelterAuthority: anchProvider.publicKey,
-            shelterRecord: shelterRecordPda,
-            systemProgram: SystemProgram.programId
-          })
-          .rpc();
-                
-        setShelterName("");
-        setShelterEmail("");
-        setPhone("");
-        setShelterUri("");
-        setErrors({});
-        setShowRegisterForm(false);
-        
-        alert('Shelter registered successfully!');
-        console.log('Transaction:', 'https://explorer.solana.com/tx/'+ tx + '?cluster=devnet');
-        
-        // Refresh data to show new shelter
-        refreshData();
-        
-      } catch (error) {
-        console.error("Error registering shelter:", error);
-        alert('Failed to register shelter. Please try again.');
-      } finally {
-        setIsSubmitting(false);
-      }
-    };
+    const validateFormPaw = () => {
+    const newErrors = {}
 
-    return (
-      <div className="bg-white border border-gray-300 rounded-lg p-6 mb-6 shadow-sm">
-        <h2 className="text-xl font-bold text-black mb-4">Register Shelter Account</h2>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="shelter-name">Shelter Name <span className="text-red-500">*</span></Label>
-            <Input
-              id="shelter-name"
-              placeholder="e.g. Happy Tails Rescue"
-              value={shelterName}
-              onChange={(e) => setShelterName(e.target.value)}
-              className={errors.shelterName ? "border-red-500" : ""}
-            />
-            {errors.shelterName && <p className="mt-1 text-sm text-red-600">{errors.shelterName}</p>}
-          </div>
-          
-          <div>
-            <Label htmlFor="shelter-email">Shelter Email <span className="text-red-500">*</span></Label>
-            <Input
-              id="shelter-email"
-              type="email"
-              placeholder="contact@shelter.org"
-              value={shelterEmail}
-              onChange={(e) => setShelterEmail(e.target.value)}
-              className={errors.shelterEmail ? "border-red-500" : ""}
-            />
-            {errors.shelterEmail && <p className="mt-1 text-sm text-red-600">{errors.shelterEmail}</p>}
-          </div>
-          
-          <div>
-            <Label htmlFor="phone">Phone Number <span className="text-red-500">*</span></Label>
-            <Input
-              id="phone"
-              type="tel"
-              placeholder="+1 555 123 4567"
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className={errors.phone ? "border-red-500" : ""}
-            />
-            {errors.phone && <p className="mt-1 text-sm text-red-600">{errors.phone}</p>}
-          </div>
-          
-          <div>
-            <Label htmlFor="shelter-uri">Shelter URI <span className="text-red-500">*</span></Label>
-            <Input
-              id="shelter-uri"
-              type="url"
-              placeholder="https://example.com/shelter.json"
-              value={shelterUri}
-              onChange={(e) => setShelterUri(e.target.value)}
-              className={errors.shelterUri ? "border-red-500" : ""}
-            />
-            {errors.shelterUri && <p className="mt-1 text-sm text-red-600">{errors.shelterUri}</p>}
-          </div>
-        </div>
-        
-        <div className="flex gap-2 mt-6">
-          <Button onClick={handleSubmit} disabled={isSubmitting}>
-            {isSubmitting ? 'Submitting...' : 'Submit'}
-          </Button>
-          <Button variant="outline" onClick={() => setShowRegisterForm(false)}>
-            Cancel
-          </Button>
-        </div>
-      </div>
-    );
-  };
+    if (!microchipId.trim()) newErrors.microchipId = "Microchip ID is required"
+    if (!pawName.trim()) newErrors.pawName = "Paw name is required"
+    if (!breed.trim()) newErrors.breed = "Breed is required"
+    if (!metadataUri.trim()) newErrors.metadataUri = "Metadata URI is required"
 
-  // Paw Vault Form Component
-  const PawVaultForm = () => {
-    const [microchipId, setMicrochipId] = useState('');
-    const [pawName, setPawName] = useState('');
-    const [breed, setBreed] = useState('');
-    const [metadataUri, setMetadataUri] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [errors, setErrors] = useState({});
-
-    const validateForm = () => {
-      const newErrors = {};
-      
-      if (!microchipId.trim()) newErrors.microchipId = 'Microchip ID is required';
-      if (!pawName.trim()) newErrors.pawName = 'Paw name is required';
-      if (!breed.trim()) newErrors.breed = 'Breed is required';
-      if (!metadataUri.trim()) newErrors.metadataUri = 'Metadata URI is required';
-      
-      setErrors(newErrors);
-      return Object.keys(newErrors).length === 0;
-    };
+    setErrors(newErrors)
+    return Object.keys(newErrors).length === 0
+  }
 
     const handleCreatePawVault = async () => {
-      if (!validateForm()) return;
+      if (!validateFormPaw()) return
 
-      setIsSubmitting(true);
-      
+      setIsSubmitting(true)
+
       try {
-        const anchProvider = getProvider();
-        const program = new Program(idlJson, anchProvider);
+        const anchProvider = getProvider()
+        const program = new Program(idlJson, anchProvider)
         const [pawRecordPda] = PublicKey.findProgramAddressSync(
-          [
-              Buffer.from(microchipId),
-              Buffer.from("pawprint-paw-record"),
-              anchProvider.publicKey.toBuffer(),
-          ],
-          program.programId
-        );
+          [Buffer.from(microchipId), Buffer.from("pawprint-paw-record"), anchProvider.publicKey.toBuffer()],
+          program.programId,
+        )
 
         const [pawVaultPda] = PublicKey.findProgramAddressSync(
-          [
-              Buffer.from("pawprint-paw-vault"),
-              pawRecordPda.toBuffer()
-          ],
-          program.programId
-        );
-                  
+          [Buffer.from("pawprint-paw-vault"), pawRecordPda.toBuffer()],
+          program.programId,
+        )
+
         const tx = await program.methods
           .initializePaw(microchipId, pawName, breed, metadataUri)
           .accountsStrict({
             shelterAuthority: anchProvider.publicKey,
             pawRecord: pawRecordPda,
             pawVault: pawVaultPda,
-            systemProgram: SystemProgram.programId
-          }).rpc();
-        
-        setMicrochipId('');
-        setPawName('');
-        setBreed('');
-        setMetadataUri('');
-        setErrors({});
-        setShowPawForm(false);
-        
-        alert('Paw Vault created successfully!');
-        console.log('Transaction:', 'https://explorer.solana.com/tx/'+ tx + '?cluster=devnet');
-        
+            systemProgram: SystemProgram.programId,
+          })
+          .rpc()
+
+        setMicrochipId("")
+        setPawName("")
+        setBreed("")
+        setMetadataUri("")
+        setErrors({})
+        setShowPawForm(false)
+
+        alert("Paw Vault created successfully!")
+        console.log("Transaction:", "https://explorer.solana.com/tx/" + tx + "?cluster=devnet")
+
         // Refresh data to show new paw
-        refreshData();
-        
+        refreshData()
       } catch (error) {
-        console.error("Error creating Paw Vault:", error);
-        alert('Failed to create Paw Vault. Please try again.');
+        console.error("Error creating Paw Vault:", error)
+        alert("Failed to create Paw Vault. Please try again.")
       } finally {
-        setIsSubmitting(false);
+        setIsSubmitting(false)
       }
-    };
+    }
+
+    const handleSubmit = async () => {
+    if (!validateForm()) return
+
+    setIsSubmitting(true)
+
+    try {
+      const anchProvider = getProvider()
+      const program = new Program<Pawprint>(idlJson, anchProvider)
+      const [shelterRecordPda] = PublicKey.findProgramAddressSync(
+        [Buffer.from("pawprint-shelter-record"), anchProvider.publicKey.toBuffer()],
+        program.programId,
+      )
+
+      const tx = await program.methods
+        .initializeShelter(shelterName, shelterEmail, phone, shelterUri)
+        .accountsStrict({
+          shelterAuthority: anchProvider.publicKey,
+          shelterRecord: shelterRecordPda,
+          systemProgram: SystemProgram.programId,
+        })
+        .rpc()
+
+      setShelterName("")
+      setShelterEmail("")
+      setPhone("")
+      setShelterUri("")
+      setErrors({})
+      setShowRegisterForm(false)
+
+      alert("Shelter registered successfully!")
+      console.log("Transaction:", "https://explorer.solana.com/tx/" + tx + "?cluster=devnet")
+
+      // Refresh data to show new shelter
+      refreshData()
+    } catch (error) {
+      console.error("Error registering shelter:", error)
+      alert("Failed to register shelter. Please try again.")
+    } finally {
+      setIsSubmitting(false)
+    }
+    }
 
     return (
-      <div className="bg-white border border-gray-300 rounded-lg p-6 mb-6 shadow-sm">
-        <h2 className="text-xl font-bold text-black mb-4">Create A Paw Vault</h2>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="microchip-id">Microchip ID <span className="text-red-500">*</span></Label>
-            <Input
-              id="microchip-id"
-              placeholder="e.g. 123456789012345"
-              value={microchipId}
-              onChange={(e) => setMicrochipId(e.target.value)}
-              className={errors.microchipId ? "border-red-500" : ""}
-            />
-            {errors.microchipId && <p className="mt-1 text-sm text-red-600">{errors.microchipId}</p>}
+      <div className="bg-white/80 backdrop-blur-sm border border-slate-200/60 rounded-2xl p-4 sm:p-6 lg:p-8 mb-6 sm:mb-8 shadow-lg shadow-slate-900/5">
+        <div className="text-center mb-6 sm:mb-8">
+          <div className="relative mb-6 sm:mb-8">
+            <div className="absolute inset-0 flex items-center justify-center opacity-5">
+              <svg
+                width="120"
+                height="120"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="text-cyan-600 sm:w-40 sm:h-40"
+              >
+                <path d="M12 2C13.1 2 14 2.9 14 4C14 5.1 13.1 6 12 6C10.9 6 10 5.1 10 4C10 2.9 10.9 2 12 2ZM21 9V7L15 7C14.4 7 14 7.4 14 8S14.4 9 15 9H21ZM9 7C9.6 7 10 7.4 10 8S9.6 9 9 9H3V7H9ZM11 10C11 10.6 11.4 11 12 11S13 10.6 13 11V22H11V10Z" />
+              </svg>
+            </div>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-slate-900 tracking-tight mb-3 sm:mb-4 relative text-crisp font-sans">
+              🐾 PAWPRiNT
+            </h1>
+            <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-slate-600 max-w-2xl mx-auto leading-relaxed font-medium px-4">
+              Shelter Dashboard - Manage your shelter and create donation vaults
+            </p>
           </div>
-          
-          <div>
-            <Label htmlFor="paw-name">Paw Name <span className="text-red-500">*</span></Label>
-            <Input
-              id="paw-name"
-              placeholder="e.g. Buddy"
-              value={pawName}
-              onChange={(e) => setPawName(e.target.value)}
-              className={errors.pawName ? "border-red-500" : ""}
-            />
-            {errors.pawName && <p className="mt-1 text-sm text-red-600">{errors.pawName}</p>}
-          </div>
-          
-          <div>
-            <Label htmlFor="breed">Breed <span className="text-red-500">*</span></Label>
-            <Input
-              id="breed"
-              placeholder="e.g. Golden Retriever"
-              value={breed}
-              onChange={(e) => setBreed(e.target.value)}
-              className={errors.breed ? "border-red-500" : ""}
-            />
-            {errors.breed && <p className="mt-1 text-sm text-red-600">{errors.breed}</p>}
-          </div>
-          
-          <div>
-            <Label htmlFor="metadata-uri">Metadata URI <span className="text-red-500">*</span></Label>
-            <Input
-              id="metadata-uri"
-              placeholder="e.g. https://example.com/paw.json"
-              value={metadataUri}
-              onChange={(e) => setMetadataUri(e.target.value)}
-              className={errors.metadataUri ? "border-red-500" : ""}
-            />
-            {errors.metadataUri && <p className="mt-1 text-sm text-red-600">{errors.metadataUri}</p>}
+
+          <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-3 sm:gap-4 mb-6 sm:mb-8 px-4">
+            {!hasActiveShelter && (
+              <Button
+                onClick={() => {
+                  setShowRegisterForm(!showRegisterForm)
+                  setShowPawForm(false)
+                }}
+                className="w-full sm:w-auto px-6 sm:px-8 h-12 sm:h-14 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-bold rounded-2xl shadow-premium-lg hover:shadow-premium-xl transition-all duration-300 text-base sm:text-lg"
+              >
+                {!showRegisterForm ? "Register Shelter Account" : "Hide Registration Form"}
+              </Button>
+            )}
+
+            {hasActiveShelter && (
+              <>
+                <Button
+                  onClick={() => {
+                    setShowPawForm(!showPawForm)
+                    setShowRegisterForm(false)
+                  }}
+                  className="w-full sm:w-auto px-6 sm:px-8 h-12 sm:h-14 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-bold rounded-2xl shadow-premium-lg hover:shadow-premium-xl transition-all duration-300 text-base sm:text-lg"
+                >
+                  {!showPawForm ? "Create A Paw Vault" : "Hide Paw Form"}
+                </Button>
+
+                {shelterPaws.length > 0 && (
+                  <Button
+                    variant="outline"
+                    onClick={refreshData}
+                    className="w-full sm:w-auto px-6 sm:px-8 h-12 sm:h-14 border-slate-300/60 text-slate-700 hover:bg-slate-50/80 font-semibold rounded-2xl bg-white/80 backdrop-blur-sm shadow-premium hover:shadow-premium-lg transition-all duration-300 text-base sm:text-lg border"
+                  >
+                    Refresh Data
+                  </Button>
+                )}
+              </>
+            )}
           </div>
         </div>
-        
-        <div className="flex gap-2 mt-6">
-          <Button onClick={handleCreatePawVault} disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create Paw Vault'}
-          </Button>
-          <Button variant="outline" onClick={() => setShowPawForm(false)}>
-            Cancel
-          </Button>
+
+        <ShowMyShelter />
+
+        {/* Content Area */}
+        <div className="space-y-4 sm:space-y-6">
+          {showRegisterForm && (
+            <div className="bg-white/80 backdrop-blur-sm border border-slate-200/60 rounded-2xl p-4 sm:p-6 lg:p-8 w-full shadow-lg shadow-slate-900/5 mb-6 sm:mb-8">
+              <div className="space-y-4 sm:space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="shelterName" className="text-sm sm:text-base font-medium">
+                    Shelter Name
+                  </Label>
+                  <Input
+                    id="shelterName"
+                    type="text"
+                    placeholder="Enter shelter name"
+                    value={shelterName}
+                    onChange={(e) => setShelterName(e.target.value)}
+                    className="h-11 sm:h-12 text-base border-slate-300 focus:border-cyan-500 focus:ring-cyan-500"
+                    error={errors.shelterName}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="shelterEmail" className="text-sm sm:text-base font-medium">
+                    Contact Email
+                  </Label>
+                  <Input
+                    id="shelterEmail"
+                    type="email"
+                    placeholder="Enter email address"
+                    value={shelterEmail}
+                    onChange={(e) => setShelterEmail(e.target.value)}
+                    className="h-11 sm:h-12 text-base border-slate-300 focus:border-cyan-500 focus:ring-cyan-500"
+                    error={errors.shelterEmail}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="phone" className="text-sm sm:text-base font-medium">
+                    Phone Number
+                  </Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    placeholder="Enter phone number"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className="h-11 sm:h-12 text-base border-slate-300 focus:border-cyan-500 focus:ring-cyan-500"
+                    error={errors.phone}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="shelterUri" className="text-sm sm:text-base font-medium">
+                    Shelter URI
+                  </Label>
+                  <Input
+                    id="shelterUri"
+                    type="text"
+                    placeholder="Enter shelter URI"
+                    value={shelterUri}
+                    onChange={(e) => setShelterUri(e.target.value)}
+                    className="h-11 sm:h-12 text-base border-slate-300 focus:border-cyan-500 focus:ring-cyan-500"
+                    error={errors.shelterUri}
+                  />
+                </div>
+
+                <Button
+                  onClick={handleSubmit}
+                  disabled={isSubmitting}
+                  className="w-full px-6 h-12 sm:h-14 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-bold rounded-2xl shadow-premium-lg hover:shadow-premium-xl transition-all duration-300 text-base sm:text-lg"
+                >
+                  {isSubmitting ? "Registering..." : "Register Shelter"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {showPawForm && (
+            <div className="bg-white/80 backdrop-blur-sm border border-slate-200/60 rounded-2xl p-4 sm:p-6 lg:p-8 w-full shadow-lg shadow-slate-900/5 mb-6 sm:mb-8">
+              <div className="space-y-4 sm:space-y-6">
+                <div className="space-y-2">
+                  <Label htmlFor="microchipId" className="text-sm sm:text-base font-medium">
+                    Microchip ID <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="microchipId"
+                    type="text"
+                    placeholder="e.g., 123456789012345 (15 digits)"
+                    value={microchipId}
+                    onChange={(e) => {
+                      const value = e.target.value.replace(/[^0-9]/g, "").slice(0, 15)
+                      setMicrochipId(value)
+                      // Clear error when user starts typing
+                      if (errors.microchipId && value.trim()) {
+                        setErrors((prev) => ({ ...prev, microchipId: "" }))
+                      }
+                    }}
+                    className={`h-11 sm:h-12 text-base border-slate-300 focus:border-cyan-500 focus:ring-cyan-500 transition-colors ${
+                      errors.microchipId ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""
+                    }`}
+                    maxLength={15}
+                    autoFocus
+                  />
+                  {errors.microchipId && (
+                    <p className="text-sm text-red-600 flex items-center gap-1">
+                      <span>⚠️</span> {errors.microchipId}
+                    </p>
+                  )}
+                  <p className="text-xs text-slate-500">Enter the 15-digit microchip identification number</p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="pawName" className="text-sm sm:text-base font-medium">
+                    Paw Name <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="pawName"
+                    type="text"
+                    placeholder="e.g., Buddy, Luna, Max"
+                    value={pawName}
+                    onChange={(e) => {
+                      const value = e.target.value.slice(0, 50)
+                      setPawName(value)
+                      // Clear error when user starts typing
+                      if (errors.pawName && value.trim()) {
+                        setErrors((prev) => ({ ...prev, pawName: "" }))
+                      }
+                    }}
+                    className={`h-11 sm:h-12 text-base border-slate-300 focus:border-cyan-500 focus:ring-cyan-500 transition-colors ${
+                      errors.pawName ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""
+                    }`}
+                    maxLength={50}
+                  />
+                  {errors.pawName && (
+                    <p className="text-sm text-red-600 flex items-center gap-1">
+                      <span>⚠️</span> {errors.pawName}
+                    </p>
+                  )}
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs text-slate-500">The animal's name or identifier</p>
+                    <p className="text-xs text-slate-400">{pawName.length}/50</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="breed" className="text-sm sm:text-base font-medium">
+                    Breed <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="breed"
+                    type="text"
+                    placeholder="e.g., Golden Retriever, Mixed Breed, Persian Cat"
+                    value={breed}
+                    onChange={(e) => {
+                      const value = e.target.value.slice(0, 100)
+                      setBreed(value)
+                      // Clear error when user starts typing
+                      if (errors.breed && value.trim()) {
+                        setErrors((prev) => ({ ...prev, breed: "" }))
+                      }
+                    }}
+                    className={`h-11 sm:h-12 text-base border-slate-300 focus:border-cyan-500 focus:ring-cyan-500 transition-colors ${
+                      errors.breed ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""
+                    }`}
+                    maxLength={100}
+                  />
+                  {errors.breed && (
+                    <p className="text-sm text-red-600 flex items-center gap-1">
+                      <span>⚠️</span> {errors.breed}
+                    </p>
+                  )}
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs text-slate-500">Animal breed or type (use "Mixed Breed" if unknown)</p>
+                    <p className="text-xs text-slate-400">{breed.length}/100</p>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="metadataUri" className="text-sm sm:text-base font-medium">
+                    Metadata URI <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="metadataUri"
+                    type="url"
+                    placeholder="https://example.com/animal-profile.json"
+                    value={metadataUri}
+                    onChange={(e) => {
+                      const value = e.target.value.slice(0, 200)
+                      setMetadataUri(value)
+                      // Clear error when user starts typing
+                      if (errors.metadataUri && value.trim()) {
+                        setErrors((prev) => ({ ...prev, metadataUri: "" }))
+                      }
+                    }}
+                    className={`h-11 sm:h-12 text-base border-slate-300 focus:border-cyan-500 focus:ring-cyan-500 transition-colors ${
+                      errors.metadataUri ? "border-red-300 focus:border-red-500 focus:ring-red-500" : ""
+                    }`}
+                    maxLength={200}
+                  />
+                  {errors.metadataUri && (
+                    <p className="text-sm text-red-600 flex items-center gap-1">
+                      <span>⚠️</span> {errors.metadataUri}
+                    </p>
+                  )}
+                  <div className="flex justify-between items-center">
+                    <p className="text-xs text-slate-500">URL to animal's profile, photos, or metadata JSON</p>
+                    <p className="text-xs text-slate-400">{metadataUri.length}/200</p>
+                  </div>
+                </div>
+
+                <Button
+                  onClick={handleCreatePawVault}
+                  disabled={
+                    isSubmitting || !microchipId.trim() || !pawName.trim() || !breed.trim() || !metadataUri.trim()
+                  }
+                  className="w-full px-6 h-12 sm:h-14 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 disabled:from-slate-400 disabled:to-slate-500 disabled:cursor-not-allowed text-white font-bold rounded-2xl shadow-premium-lg hover:shadow-premium-xl transition-all duration-300 text-base sm:text-lg"
+                >
+                  {isSubmitting ? (
+                    <span className="flex items-center gap-2">
+                      <svg className="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                      Creating Paw Vault...
+                    </span>
+                  ) : (
+                    "Create Paw Vault"
+                  )}
+                </Button>
+
+                <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-slate-600">Form Completion:</span>
+                    <span className="font-medium text-slate-900">
+                      {[microchipId, pawName, breed, metadataUri].filter((field) => field.trim()).length}/4 fields
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-200 rounded-full h-2 mt-2">
+                    <div
+                      className="bg-gradient-to-r from-cyan-500 to-blue-500 h-2 rounded-full transition-all duration-300"
+                      style={{
+                        width: `${([microchipId, pawName, breed, metadataUri].filter((field) => field.trim()).length / 4) * 100}%`,
+                      }}
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Paw Records - show when no forms active and has paws */}
+          {!showRegisterForm && !showPawForm && hasActiveShelter && shelterPaws.length > 0 && (
+            <div className="px-2 sm:px-0">
+              <h2 className="text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 tracking-tight mb-4 sm:mb-6 text-center">
+                Your Paw Vaults ({shelterPaws.length})
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+                {shelterPaws.map((paw, index) => (
+                  <PawCard key={`${paw.pubkey}-${index}`} paw={paw} onRefresh={refreshData} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!showRegisterForm && !showPawForm && hasActiveShelter && shelterPaws.length === 0 && !isLoading && (
+            <div className="text-center py-8 sm:py-12 px-4">
+              <div className="bg-amber-50/80 backdrop-blur-sm border border-amber-200/60 rounded-2xl p-6 sm:p-10 max-w-xl mx-auto shadow-lg shadow-amber-900/5">
+                <div className="text-4xl sm:text-5xl mb-4">🐾</div>
+                <h3 className="text-xl sm:text-2xl font-bold text-amber-900 mb-3">Ready to Help Animals</h3>
+                <p className="text-sm sm:text-base text-amber-700 mb-6 leading-relaxed">
+                  Create your first paw vault to start accepting donations for animals in your care.
+                </p>
+                <Button
+                  onClick={() => setShowPawForm(true)}
+                  className="w-full sm:w-auto px-6 h-11 sm:h-12 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-cyan-500/25 hover:shadow-xl hover:shadow-cyan-500/30 transition-all duration-300"
+                >
+                  Create Your First Paw Vault
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Loading state */}
+          {isLoading && (
+            <div className="text-center py-8 sm:py-12 px-4">
+              <div className="bg-white/80 backdrop-blur-sm border border-slate-200/60 rounded-2xl p-6 sm:p-8 max-w-md mx-auto shadow-lg shadow-slate-900/5">
+                <div className="flex items-center justify-center mb-3">
+                  <svg className="animate-spin h-6 w-6 text-cyan-600" fill="none" viewBox="0 0 24 24">
+                    <circle
+                      className="opacity-25"
+                      cx="12"
+                      cy="12"
+                      r="10"
+                      stroke="currentColor"
+                      strokeWidth="4"
+                    ></circle>
+                    <path
+                      className="opacity-75"
+                      fill="currentColor"
+                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                    ></path>
+                  </svg>
+                </div>
+                <span className="text-sm sm:text-base text-slate-600 font-medium">Loading shelter data...</span>
+              </div>
+            </div>
+          )}
+
+          {/* No wallet connected state */}
+          {!myWallet && (
+            <div className="text-center py-8 sm:py-12 px-4">
+              <div className="bg-amber-50/80 backdrop-blur-sm border border-amber-200/60 rounded-2xl p-6 sm:p-10 max-w-xl mx-auto shadow-lg shadow-amber-900/5">
+                <div className="text-4xl sm:text-5xl mb-4">🔐</div>
+                <h3 className="text-xl sm:text-2xl font-bold text-amber-900 mb-3">Connect Your Wallet</h3>
+                <p className="text-sm sm:text-base text-amber-700 leading-relaxed">
+                  Connect your Solana wallet to access the shelter dashboard and manage your paw vaults.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
-    );
-  };
+    )
+  }
 
   // Blockchain interaction functions
   const handleDonateToPaw = async (pawRecordPda, pawVaultAddress, amount, pawshelterAuth) => {
     try {
-      const anchProvider = getProvider();
-      const program = new Program<Pawprint>(idlJson, anchProvider);
+      const anchProvider = getProvider()
+      const program = new Program<Pawprint>(idlJson, anchProvider)
 
       const [pawVaultPda] = PublicKey.findProgramAddressSync(
-        [
-          Buffer.from("pawprint-paw-vault"),
-          pawRecordPda.toBuffer()
-        ],
-        program.programId
-      );
-      
-      const tx = await program.methods.donateSolToPaw(amount).accountsStrict({
-        pawDonor: anchProvider.publicKey,
-        pawRecord: pawRecordPda,
-        pawVault: pawVaultPda,
-        shelterAuthority: pawshelterAuth,
-        systemProgram: SystemProgram.programId,
-        clock: SYSVAR_CLOCK_PUBKEY
-      }).rpc();
-      
-      console.log("Donation successful:", tx);
+        [Buffer.from("pawprint-paw-vault"), pawRecordPda.toBuffer()],
+        program.programId,
+      )
+
+      const tx = await program.methods
+        .donateSolToPaw(amount)
+        .accountsStrict({
+          pawDonor: anchProvider.publicKey,
+          pawRecord: pawRecordPda,
+          pawVault: pawVaultPda,
+          shelterAuthority: pawshelterAuth,
+          systemProgram: SystemProgram.programId,
+          clock: SYSVAR_CLOCK_PUBKEY,
+        })
+        .rpc()
+
+      console.log("Donation successful:", tx)
     } catch (error) {
       if (error.logs) {
-        console.error("Program logs:", error.logs);
+        console.error("Program logs:", error.logs)
       }
-      throw error;
+      throw error
     }
-  };
+  }
 
   const handleWithdrawToPawShelter = async (pawRecordPda, amount, withdrawReason) => {
     try {
-      const anchProvider = getProvider();
-      const program = new Program<Pawprint>(idlJson, anchProvider);
-      
+      const anchProvider = getProvider()
+      const program = new Program<Pawprint>(idlJson, anchProvider)
+
       const [pawVaultPda] = PublicKey.findProgramAddressSync(
-        [
-          Buffer.from("pawprint-paw-vault"),
-          pawRecordPda.toBuffer()
-        ],
-        program.programId
-      );
+        [Buffer.from("pawprint-paw-vault"), pawRecordPda.toBuffer()],
+        program.programId,
+      )
 
       const [shelterRecordPda] = PublicKey.findProgramAddressSync(
-        [
-          Buffer.from("pawprint-shelter-record"),
-          anchProvider.publicKey.toBuffer()
-        ],
-        program.programId
-      );
-      
-      const tx = await program.methods.withdrawSolToShelter(amount, withdrawReason).accounts({
-        shelterAuthority: anchProvider.publicKey,
-        pawVault: pawVaultPda,
-        pawRecord: pawRecordPda,
-        shelterRecord: shelterRecordPda,
-        systemProgram: SystemProgram.programId,
-        clock: SYSVAR_CLOCK_PUBKEY,
-      }).rpc();
-      
-      console.log("Withdrawal successful:", tx);
+        [Buffer.from("pawprint-shelter-record"), anchProvider.publicKey.toBuffer()],
+        program.programId,
+      )
+
+      const tx = await program.methods
+        .withdrawSolToShelter(amount, withdrawReason)
+        .accounts({
+          shelterAuthority: anchProvider.publicKey,
+          pawVault: pawVaultPda,
+          pawRecord: pawRecordPda,
+          shelterRecord: shelterRecordPda,
+          systemProgram: SystemProgram.programId,
+          clock: SYSVAR_CLOCK_PUBKEY,
+        })
+        .rpc()
+
+      console.log("Withdrawal successful:", tx)
     } catch (error) {
       if (error.logs) {
-        console.error("Program logs:", error.message);
+        console.error("Program logs:", error.message)
       }
-      throw error;
+      throw error
     }
-  };
+  }
 
-  // Main render
-  return (
-    <div className="max-w-6xl mx-auto p-6 bg-gray-50">
-      <div className="text-center mb-8">
-        <div className="text-center mb-8">
-            <h2 className="text-3xl font-bold text-black mb-4">🐾  PAWPRiNT 🐾</h2>
-            <p className="text-gray-600 mb-6">🐾 Are You A Shelter Register To Set Up Paw Vaults to Recieve Sols 🐾</p>
-        </div>
-        {/* Always show shelter info if exists */}
-        <ShowMyShelter />
-        
-        {/* Smart Action Buttons */}
-        <div className="flex flex-wrap justify-center space-x-4 mb-6">
-          {!hasActiveShelter && (
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setShowRegisterForm(!showRegisterForm);
-                setShowPawForm(false);
-              }}
-            >
-              Register Shelter Account
-            </Button>
-          )}
-          
-          {hasActiveShelter && (
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setShowPawForm(!showPawForm);
-                setShowRegisterForm(false);
-              }}
-            >
-              {!showPawForm ? 'Create A Paw Vault' : 'Show My Paws'}
-            </Button>
-          )}
-          
-          {hasActiveShelter && shelterPaws.length > 0 && (
-            <Button variant="outline" onClick={refreshData}>
-              Refresh Data
-            </Button>
-          )}
-        </div>
-      </div>
 
-      {/* Content Area */}
-      <div className="space-y-6">
-        {/* Forms */}
-        {showRegisterForm && <RegisterShelterForm />}
-        {showPawForm && <PawVaultForm />}
-        
-        {/* Paw Records - show when no forms active and has paws */}
-        {!showRegisterForm && !showPawForm && hasActiveShelter && shelterPaws.length > 0 && (
-          <div>
-            <h2 className="text-2xl font-bold text-black mb-4">
-              Paw Records ({shelterPaws.length})
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {shelterPaws.map((paw, index) => (
-                <PawCard key={`${paw.pubkey}-${index}`} paw={paw} onRefresh={refreshData} />
-              ))}
-            </div>
-          </div>
-        )}
-        
-        {/* No paws message */}
-        {!showRegisterForm && !showPawForm && hasActiveShelter && shelterPaws.length === 0 && !isLoading && (
-          <div className="text-center py-8">
-            <div className="bg-gray-100 border border-gray-300 rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-gray-700 mb-2">No Paw Records Yet</h3>
-              <p className="text-gray-600 mb-4">
-                You haven't created any paw vaults yet. Create your first paw vault to start accepting donations for animals in your care.
-              </p>
-              <Button 
-                onClick={() => setShowPawForm(true)}
-                className="bg-blue-600 hover:bg-blue-700"
-              >
-                Create Your First Paw Vault
-              </Button>
-            </div>
-          </div>
-        )}
-        
-        {/* Loading state */}
-        {isLoading && (
-          <div className="text-center py-8">
-            <div className="bg-white border border-gray-300 rounded-lg p-6">
-              <div className="flex items-center justify-center">
-                <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-gray-500" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                <span className="text-gray-600">Loading shelter data...</span>
-              </div>
-            </div>
-          </div>
-        )}
-        
-        {/* No wallet connected state */}
-        {!myWallet && (
-          <div className="text-center py-8">
-            <div className="bg-yellow-50 border border-yellow-300 rounded-lg p-6">
-              <h3 className="text-lg font-semibold text-yellow-800 mb-2">Wallet Not Connected</h3>
-              <p className="text-yellow-700">
-                Please connect your Solana wallet to access the shelter dashboard.
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
+
+  
+
+  const getPawVaultPda = (pawRecordPda) => {
+    try {
+      const [pawVaultPda] = PublicKey.findProgramAddressSync(
+        [Buffer.from("pawprint-paw-vault"), pawRecordPda.toBuffer()],
+        programID,
+      )
+      return pawVaultPda
+    } catch (error) {
+      console.error("Error deriving paw vault PDA:", error)
+      return null
+    }
+  }
+
+  return <RegisterShelterForm />
 }

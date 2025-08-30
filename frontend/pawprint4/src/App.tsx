@@ -21,24 +21,7 @@ if (typeof window !== "undefined") {
   window.Buffer = Buffer;
 }
 
-// // Placeholder component for PawPrint Donate
-// const PawPrintDonate = () => {
-//   return (
-//     <div className="max-w-6xl mx-auto p-6 bg-gray-50">
-//       <div className="text-center mb-8">
-//         <h2 className="text-3xl font-bold text-black mb-4">PawPrint Donate</h2>
-//         <p className="text-gray-600 mb-6">Browse and donate to animals in need</p>
-//       </div>
-      
-//       <div className="bg-white border border-gray-300 rounded-lg p-8 text-center">
-//         <h3 className="text-xl font-semibold text-gray-700 mb-4">Coming Soon</h3>
-//         <p className="text-gray-600">
-//           This section will display all available animals for donation across different shelters.
-//         </p>
-//       </div>
-//     </div>
-//   );
-// };
+
 
 function App() {
   // The network can be set to 'devnet', 'testnet', or 'mainnet-beta'.
