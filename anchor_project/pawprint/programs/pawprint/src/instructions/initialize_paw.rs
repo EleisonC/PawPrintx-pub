@@ -31,8 +31,6 @@ pub fn initialize_paw_vault(
     let paw_record = &mut ctx.accounts.paw_record;
     let paw_vault = &mut ctx.accounts.paw_vault;
     
-    
-    
     // initialize pet record pda data account
     paw_record.shelter_authority = creator.key();
     paw_record.microchip_id = microchip_id;

@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 use anchor_lang::solana_program::{program::invoke_signed, system_instruction};
 use crate::errors::{VaultError};
 use crate::states::{PawRecord, PawVault, ShelterRecord, PAW_VAULT_SEED,
-    SHELTER_RECORD_SEED, PAW_RECORD_SEED};
+                    SHELTER_RECORD_SEED, PAW_RECORD_SEED};
 use crate::events::WithdrawEvent;
 
 pub fn withdraw_to_shelter_wallet(ctx: Context<WithdrawToShelterVault>, amount: u64, reason: String) -> Result<()> {
@@ -10,7 +10,7 @@ pub fn withdraw_to_shelter_wallet(ctx: Context<WithdrawToShelterVault>, amount: 
     // Additional validation
     require!(amount > 0, VaultError::InvalidAmount);
     require!(!reason.is_empty(), VaultError::ProvideReasonForWithdraw);
-    
+
     // Get the accounts involved
     let shelter_authority = &ctx.accounts.shelter_authority.to_account_info();
     let paw_vault = &ctx.accounts.paw_vault.to_account_info();
@@ -18,7 +18,7 @@ pub fn withdraw_to_shelter_wallet(ctx: Context<WithdrawToShelterVault>, amount: 
     // update
     paw_vault.sub_lamports(amount)?;
     shelter_authority.add_lamports(amount)?;
-    
+
 
     // Update paw record
     let paw_record = &mut ctx.accounts.paw_record;
