@@ -1,7 +1,9 @@
 use anchor_lang::prelude::*;
 use crate::errors::{VaultError};
-use crate::states::{PawRecord, PawVault, ShelterRecord, PAW_VAULT_SEED,
-                    SHELTER_RECORD_SEED, PAW_RECORD_SEED};
+use crate::states::{
+    PawRecord, PawVault, ShelterRecord, 
+    PAW_VAULT_SEED, SHELTER_RECORD_SEED, 
+    PAW_RECORD_SEED, MIN_WITHDRAWAL};
 use crate::events::WithdrawEvent;
 
 pub fn withdraw_to_shelter_wallet(ctx: Context<WithdrawToShelterVault>, amount: u64, reason: String) -> Result<()> {
@@ -9,12 +11,16 @@ pub fn withdraw_to_shelter_wallet(ctx: Context<WithdrawToShelterVault>, amount: 
     // Additional validation
     require!(amount > 0, VaultError::InvalidAmount);
     require!(!reason.is_empty(), VaultError::ProvideReasonForWithdraw);
+    require!(amount >= MIN_WITHDRAWAL, VaultError::InvalidAmount);
 
     // Get the accounts involved
     let shelter_authority = &ctx.accounts.shelter_authority.to_account_info();
-    let paw_vault = &ctx.accounts.paw_vault.to_account_info();
-
-    // update
+    let paw_vault = &ctx.accounts.paw_vault;
+    let current_paw_balance = paw_vault.get_lamports();
+    // explicit paw balance check against withdrawal amount
+    require!(current_paw_balance >= amount, VaultError::InsufficientBalance);
+    
+    // manual transfer - on paw vault and + on shelter authority
     paw_vault.sub_lamports(amount)?;
     shelter_authority.add_lamports(amount)?;
 
@@ -52,7 +58,7 @@ pub struct WithdrawToShelterVault<'info> {
     pub paw_vault: Account<'info, PawVault>,
     #[account(mut, has_one = shelter_authority,
         seeds = [paw_record.microchip_id.as_bytes(),
-        PAW_RECORD_SEED, 
+        PAW_RECORD_SEED,
         shelter_authority.key().as_ref()],
         bump
     )] // Assuming vault can be locked

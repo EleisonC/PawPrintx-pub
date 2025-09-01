@@ -4,11 +4,7 @@ pub const SHELTER_RECORD_SEED: &[u8] = b"pawprint-shelter-record";
 pub const PAW_RECORD_SEED: &[u8] = b"pawprint-paw-record";
 pub const PAW_MINT_SEED: &[u8] = b"pawprint-mint";
 pub const PAW_VAULT_SEED: &[u8] = b"pawprint-paw-vault";
-
-// Constants for safe arithmetic bounds
-const MIN_WITHDRAWAL: u64 = 1; // 1 lamport minimum
-const MAX_WITHDRAWAL: u64 = 1_000_000_000_000; // 1000 SOL max per withdrawal
-const MAX_TOTAL_DONATIONS: u64 = u64::MAX - 1_000_000_000; // Leave buffer for overflow protection
+pub const MIN_WITHDRAWAL: u64 = 1_000_000; // 0.001 SOL minimum (~$0.20 at $200/SOL)
 #[account]
 #[derive(InitSpace)]
 pub struct ShelterRecord {

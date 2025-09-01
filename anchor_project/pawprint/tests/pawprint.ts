@@ -159,7 +159,7 @@ describe("initialize shelter PDA", () => {
     it("Donate to paw vault", async () => {
         // Setup - Create a donor keypair
         const donor = anchor.web3.Keypair.generate();
-        const donationAmount = 10000000; // 0.01 SOL
+        const donationAmount = 10_000_000; // 0.01 SOL
 
         // Airdrop SOL to donor
         await airdrop(connection, donor.publicKey);
@@ -273,7 +273,7 @@ describe("initialize shelter PDA", () => {
     });
     it("Withdraw from paw vault to shelter wallet", async () => {
         // Setup withdrawal amount
-        const withdrawAmount = 500000; // 0.0005 SOL
+        const withdrawAmount = 3_000_000; // Must be >= MIN_WITHDRAWAL ../programs/pawprint/src/states.rs
 
         // Assume we have a previously registered dog with donations
         const microchipId = "123";
