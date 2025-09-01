@@ -1,6 +1,6 @@
 use anchor_lang::prelude::*;
-use crate::events::{InitializeShelterEvent, CustomPawEvent};
-use crate::states::{ShelterRecord, SHELTER_NFT_COLLECTION_SEED, SHELTER_RECORD_SEED};
+use crate::events::{CustomPawEvent};
+use crate::states::{ShelterRecord, SHELTER_RECORD_SEED};
 use crate::errors::ShelterError;
 
 pub fn initialize_shelter_pda(
@@ -41,7 +41,6 @@ pub fn initialize_shelter_pda(
     shelter_acc.uri = shelter_uri;
     shelter_acc.locked = true;
     shelter_acc.total_paws = 0;
-    shelter_acc.total_donations_received = 0;
     shelter_acc.total_donations_withdrawn = 0;
     shelter_acc.created_at = Clock::get()?.unix_timestamp;
     

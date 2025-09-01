@@ -25,8 +25,6 @@ pub struct ShelterRecord {
     pub verified_status: bool,
     pub shelter_nft_collection: Pubkey,
     pub payer: bool,
-    // Across all paw sol vault accounts
-    pub total_donations_received: u64,
     // shelter paw count
     pub total_paws: u64,
     // On every withdraw from a paw vault
@@ -47,7 +45,6 @@ pub struct PawRecord {
     pub microchip_id: String,       // ~16 bytes if set: Microchip ID
     #[max_len(64)]
     pub metadata_uri: String,               // 60 bytes: Off-chain metadata (photo, details)
-    pub balance: u64,          // 8 bytes: SOL stored (in lamports)
     pub bump: u8
 }
 
@@ -56,7 +53,6 @@ pub struct PawRecord {
 pub struct PawVault {
     pub shelter_authority: Pubkey,        // 32 bytes: Shelter owning the vault
     pub dog_record: Pubkey,     // 32 bytes: Links to DogRecord
-    pub balance: u64,          // 8 bytes: SOL stored (in lamports)
     pub bump: u8
 }
 

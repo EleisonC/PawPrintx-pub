@@ -1,5 +1,4 @@
 use anchor_lang::prelude::*;
-use anchor_lang::solana_program::{program::invoke_signed, system_instruction};
 use crate::errors::{VaultError};
 use crate::states::{PawRecord, PawVault, ShelterRecord, PAW_VAULT_SEED,
                     SHELTER_RECORD_SEED, PAW_RECORD_SEED};
@@ -18,11 +17,6 @@ pub fn withdraw_to_shelter_wallet(ctx: Context<WithdrawToShelterVault>, amount: 
     // update
     paw_vault.sub_lamports(amount)?;
     shelter_authority.add_lamports(amount)?;
-
-
-    // Update paw record
-    let paw_record = &mut ctx.accounts.paw_record;
-    paw_record.balance = paw_record.balance.checked_sub(amount).ok_or(VaultError::Underflow)?;
 
     // Update shelter record
     let shelter_record = &mut ctx.accounts.shelter_record;

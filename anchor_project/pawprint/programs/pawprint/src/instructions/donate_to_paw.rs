@@ -36,9 +36,6 @@ pub fn donate_to_paw_vault(
         ]
     )?;
     
-    paw_record.balance = paw_record.balance.checked_add(donation_amount).ok_or(VaultError::Overflow)?;
-    
-
     // Emit donation event
     emit!(DonationEvent {
         donor: donor.key(),

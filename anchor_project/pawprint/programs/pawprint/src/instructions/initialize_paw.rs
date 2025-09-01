@@ -37,7 +37,6 @@ pub fn initialize_paw_vault(
     paw_record.metadata_uri = metadata_uri.to_owned();
     paw_record.name = paw_name.to_owned();
     paw_record.bump = ctx.bumps.paw_record;
-    paw_record.balance = 0;
     paw_vault.bump = ctx.bumps.paw_vault;
     paw_vault.shelter_authority = creator.key();
     paw_vault.dog_record = paw_record.key();
