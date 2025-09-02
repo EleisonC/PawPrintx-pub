@@ -261,6 +261,9 @@ export default function RegisterShelter() {
     const [copiedField, setCopiedField] = useState("")
     const [vaultBalance, setVaultBalance] = useState(0)
 
+    const MIN_WITHDRAWAL_SOL = 0.001 // 0.001 SOL = 1,000,000 lamports
+    const MIN_WITHDRAWAL_LAMPORTS = MIN_WITHDRAWAL_SOL * LAMPORTS_PER_SOL
+
     useEffect(() => {
       const fetchBalance = async () => {
         try {
@@ -322,13 +325,21 @@ export default function RegisterShelter() {
     }
 
     const handleWithdraw = async () => {
-      if (!withdrawAmount || Number.parseFloat(withdrawAmount) <= 0 || !withdrawReason.trim()) return
+      if (!withdrawReason.trim()) return
+
+      const withdrawAmountLamports = new BN(Number.parseFloat(withdrawAmount) * LAMPORTS_PER_SOL)
+  
+      // Check minimum withdrawal amount
+      if (withdrawAmountLamports.lt(new BN(MIN_WITHDRAWAL_LAMPORTS))) {
+        alert(`Minimum withdrawal amount is ${MIN_WITHDRAWAL_SOL} SOL`)
+        return
+      }
 
       setIsProcessing(true)
       try {
         await handleWithdrawToPawShelter(
           paw.pubkey,
-          new BN(Number.parseFloat(withdrawAmount) * 1000000000),
+          withdrawAmountLamports,
           withdrawReason.trim(),
         )
         setWithdrawAmount("")
@@ -434,10 +445,10 @@ export default function RegisterShelter() {
                 <div className="flex flex-col sm:flex-row gap-3">
                   <Input
                     type="number"
-                    step="0.0001"
-                    min="0"
+                    step="0.001"
+                    min={MIN_WITHDRAWAL_SOL}
+                    placeholder={`Amount in SOL (min: ${MIN_WITHDRAWAL_SOL})`}
                     max={solBalance}
-                    placeholder="Amount in SOL"
                     value={withdrawAmount}
                     onChange={(e) => setWithdrawAmount(e.target.value)}
                     className="flex-1 h-10 sm:h-11 text-base border-slate-300 focus:border-orange-500 focus:ring-orange-500"
@@ -459,7 +470,7 @@ export default function RegisterShelter() {
                     disabled={
                       !withdrawAmount ||
                       !withdrawReason.trim() ||
-                      Number.parseFloat(withdrawAmount) <= 0 ||
+                      Number.parseFloat(withdrawAmount) <= MIN_WITHDRAWAL_SOL ||
                       Number.parseFloat(withdrawAmount) > Number.parseFloat(solBalance) ||
                       isProcessing
                     }

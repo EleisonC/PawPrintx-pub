@@ -1,6 +1,4 @@
 {
-  "version": "0.1.0",
-  "name": "pawprint",
   "address": "6F6AFhptoFZ9qcMVcRLzEe1M6eb5H3ae8ezUZeXtcjhh",
   "metadata": {
     "name": "pawprint",
@@ -104,7 +102,10 @@
           }
         },
         {
-          "name": "shelter_authority"
+          "name": "shelter_authority",
+          "relations": [
+            "paw_vault"
+          ]
         },
         {
           "name": "system_program",
@@ -579,28 +580,33 @@
   "errors": [
     {
       "code": 6000,
-      "name": "InvalidName",
-      "msg": "Invalid shelter name"
+      "name": "VaultLocked",
+      "msg": "Vault is locked"
     },
     {
       "code": 6001,
-      "name": "InvalidLocation",
-      "msg": "Invalid location"
+      "name": "Overflow",
+      "msg": "Overflow"
     },
     {
       "code": 6002,
-      "name": "InvalidPhone",
-      "msg": "Invalid phone"
+      "name": "InsufficientBalance",
+      "msg": "Insufficient balance"
     },
     {
       "code": 6003,
-      "name": "InvalidEmail",
-      "msg": "Invalid email"
+      "name": "InvalidAmount",
+      "msg": "Invalid Amount"
     },
     {
       "code": 6004,
-      "name": "InvalidUri",
-      "msg": "Invalid URI"
+      "name": "ProvideReasonForWithdraw",
+      "msg": "Provide a reason < 200 words"
+    },
+    {
+      "code": 6005,
+      "name": "Underflow",
+      "msg": "Arithmetic underflow"
     }
   ],
   "types": [
@@ -698,10 +704,6 @@
             "type": "string"
           },
           {
-            "name": "balance",
-            "type": "u64"
-          },
-          {
             "name": "bump",
             "type": "u8"
           }
@@ -720,10 +722,6 @@
           {
             "name": "dog_record",
             "type": "pubkey"
-          },
-          {
-            "name": "balance",
-            "type": "u64"
           },
           {
             "name": "bump",
@@ -772,10 +770,6 @@
           {
             "name": "payer",
             "type": "bool"
-          },
-          {
-            "name": "total_donations_received",
-            "type": "u64"
           },
           {
             "name": "total_paws",

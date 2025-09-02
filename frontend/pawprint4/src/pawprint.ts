@@ -5,8 +5,6 @@
  * IDL can be found at `target/idl/pawprint.json`.
  */
 export type Pawprint = {
-  "version": "0.1.0",
-  "name": "pawprint",
   "address": "6F6AFhptoFZ9qcMVcRLzEe1M6eb5H3ae8ezUZeXtcjhh",
   "metadata": {
     "name": "pawprint",
@@ -110,7 +108,10 @@ export type Pawprint = {
           }
         },
         {
-          "name": "shelterAuthority"
+          "name": "shelterAuthority",
+          "relations": [
+            "pawVault"
+          ]
         },
         {
           "name": "systemProgram",
@@ -585,28 +586,33 @@ export type Pawprint = {
   "errors": [
     {
       "code": 6000,
-      "name": "invalidName",
-      "msg": "Invalid shelter name"
+      "name": "vaultLocked",
+      "msg": "Vault is locked"
     },
     {
       "code": 6001,
-      "name": "invalidLocation",
-      "msg": "Invalid location"
+      "name": "overflow",
+      "msg": "overflow"
     },
     {
       "code": 6002,
-      "name": "invalidPhone",
-      "msg": "Invalid phone"
+      "name": "insufficientBalance",
+      "msg": "Insufficient balance"
     },
     {
       "code": 6003,
-      "name": "invalidEmail",
-      "msg": "Invalid email"
+      "name": "invalidAmount",
+      "msg": "Invalid Amount"
     },
     {
       "code": 6004,
-      "name": "invalidUri",
-      "msg": "Invalid URI"
+      "name": "provideReasonForWithdraw",
+      "msg": "Provide a reason < 200 words"
+    },
+    {
+      "code": 6005,
+      "name": "underflow",
+      "msg": "Arithmetic underflow"
     }
   ],
   "types": [
@@ -704,10 +710,6 @@ export type Pawprint = {
             "type": "string"
           },
           {
-            "name": "balance",
-            "type": "u64"
-          },
-          {
             "name": "bump",
             "type": "u8"
           }
@@ -726,10 +728,6 @@ export type Pawprint = {
           {
             "name": "dogRecord",
             "type": "pubkey"
-          },
-          {
-            "name": "balance",
-            "type": "u64"
           },
           {
             "name": "bump",
@@ -778,10 +776,6 @@ export type Pawprint = {
           {
             "name": "payer",
             "type": "bool"
-          },
-          {
-            "name": "totalDonationsReceived",
-            "type": "u64"
           },
           {
             "name": "totalPaws",

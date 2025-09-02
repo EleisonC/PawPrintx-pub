@@ -257,7 +257,7 @@ export default function PawPrintDonate() {
             <div className="flex flex-col sm:flex-row gap-3">
               <input
                 type="number"
-                step="0.0001"
+                step="0.001"
                 min="0"
                 placeholder="Amount in SOL"
                 value={donateAmount}
