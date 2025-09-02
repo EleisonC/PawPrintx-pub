@@ -138,7 +138,6 @@ pub struct PawRecord {
     pub microchip_id: String,       // ~16 bytes if set: Microchip ID
     #[max_len(64)]
     pub metadata_uri: String,               // 60 bytes: Off-chain metadata (photo, details)
-    pub balance: u64,          // 8 bytes: SOL stored (in lamports)
     pub bump: u8
 }
 ```
@@ -148,7 +147,6 @@ pub struct PawRecord {
 pub struct PawVault {
     pub shelter_authority: Pubkey,        // 32 bytes: Shelter owning the vault
     pub dog_record: Pubkey,     // 32 bytes: Links to DogRecord
-    pub balance: u64,          // 8 bytes: SOL stored (in lamports)
     pub bump: u8
 }
 ```
@@ -156,7 +154,7 @@ pub struct PawVault {
 ## Testing
 
 ### Test Coverage
-🐾 PAWPRiNT program has comprehensive test coverage with 10 test cases covering both successful operations and error scenarios.
+🐾 PAWPRiNT program has comprehensive test coverage with 11 test cases covering both successful operations and error scenarios.
 
 **Happy Path Tests:**
 - Test 1 **Shelter Initialization** - Verifies successful creation of shelter PDA with proper metadata (name, email, phone, URI) and initial state values (0 total paws, proper authority assignment)
@@ -165,12 +163,13 @@ pub struct PawVault {
 - Test 4 **Fund Withdrawal** - Tests authorized withdrawal from paw vault to shelter authority, balance updates, shelter record statistics updates, event emission, and withdrawal reason logging.
 
 **Unhappy Path Tests:**
-- Test 1: Replay Attack Prevention - Ensures shelters cannot be re-initialized with the same PDA, preventing account collision and duplicate shelter creation
-- Test 2: Authority Validation - Verifies that only the correct shelter authority can register animals under their care, preventing imposter shelters from claiming animals through PDA seed constraint violations
-- Test 3: Zero Donation Rejection - Tests that donations of zero SOL are properly rejected, preventing spam transactions and maintaining donation integrity
-- Test 4: Insufficient Balance Protection - Tests withdrawal rejection when requested amount exceeds available vault balance, catching arithmetic overflow before fund transfer attempts
-- Test 5: Input Validation - Ensures withdrawal transactions fail with empty or whitespace-only withdrawal reasons, maintaining audit trail requirements
-- Test 6: Unauthorized Access Prevention - Validates that only authorized shelter authorities can withdraw funds from their animals' vaults, testing both wrong signer and wrong PDA scenarios
+- Test 1: **Replay Attack Prevention** - Ensures shelters cannot be re-initialized with the same PDA, preventing account collision and duplicate shelter creation
+- Test 2: **Authority Validation** - Verifies that only the correct shelter authority can register animals under their care, preventing imposter shelters from claiming animals through PDA seed constraint violations
+- Test 3: **Zero Donation Rejection** - Tests that donations of zero SOL are properly rejected, preventing spam transactions and maintaining donation integrity
+- Test 4: **Insufficient Balance Protection** - Tests withdrawal rejection when requested amount exceeds available vault balance, catching arithmetic overflow before fund transfer attempts
+- Test 5: **Input Validation - Ensures withdrawal** transactions fail with empty or whitespace-only withdrawal reasons, maintaining audit trail requirements
+- Test 6: **Unauthorized Access Prevention** - Validates that only authorized shelter authorities can withdraw funds from their animals' vaults, testing both wrong signer and wrong PDA scenarios
+- Test 7: **Minimum Withdrawal Enforcement** (Already implemented)- Tests rejection of withdrawal amounts below MIN_WITHDRAWAL threshold, confirms proper error messaging for below-minimum requests
 
 ### Running Tests solana anchor program
 
@@ -199,4 +198,4 @@ run yarn dev
 [TODO: Add any specific notes or context that would help evaluators understand your project better]
 
     - Deployed on DEVNET
-    - Test on Android or desktop for full functionality demonstration Loading PAWPRiNT dapp on iOS mobile web browser may show wallet selection dialog without wallet options
+    - Future Vision: Beyond donations, PAWPRiNT aims to become a platform for creating digital pet profiles that act as “pet passports.” These passports can store and share essential information, enabling access to pet-friendly playgrounds, airports, and serving as a pocket reference for owners to manage their paw’s identity and records.
