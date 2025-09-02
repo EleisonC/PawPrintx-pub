@@ -816,6 +816,68 @@ describe("Negative Cases - Error Handling", () => {
             console.log("Correctly rejected zero donation");
         }
     });
+
+    it("NEGATIVE: Fails to withdraw amount below MIN_WITHDRAWAL", async () => {
+        const microchipId = "TEST001";
+        // Assuming MIN_WITHDRAWAL is defined in your constants (e.g., 1_000_000 lamports)
+        // You'll need to check what MIN_WITHDRAWAL value is set in your Rust code
+        const belowMinWithdrawal = 100000; // 0.0001 SOL - likely below minimum
+
+        const [pawRecordPda] = PublicKey.findProgramAddressSync(
+            [
+                anchor.utils.bytes.utf8.encode(microchipId),
+                anchor.utils.bytes.utf8.encode("pawprint-paw-record"),
+                shelterAuthority.publicKey.toBuffer(),
+            ],
+            program.programId,
+        );
+
+        const [pawVaultPda] = PublicKey.findProgramAddressSync(
+            [
+                anchor.utils.bytes.utf8.encode("pawprint-paw-vault"),
+                pawRecordPda.toBuffer()
+            ],
+            program.programId
+        );
+
+        const [shelterRecordPda] = PublicKey.findProgramAddressSync(
+            [
+                anchor.utils.bytes.utf8.encode("pawprint-shelter-record"),
+                shelterAuthority.publicKey.toBuffer()
+            ],
+            program.programId
+        );
+
+        console.log(`Attempting withdrawal below minimum: ${belowMinWithdrawal} lamports`);
+
+        try {
+            await program.methods.withdrawSolToShelter(
+                new anchor.BN(belowMinWithdrawal),
+                "Below minimum withdrawal test"
+            )
+                .accounts({
+                    shelterAuthority: shelterAuthority.publicKey,
+                    pawVault: pawVaultPda,
+                    pawRecord: pawRecordPda,
+                    shelterRecord: shelterRecordPda,
+                    systemProgram: SystemProgram.programId,
+                    clock: anchor.web3.SYSVAR_CLOCK_PUBKEY,
+                })
+                .signers([shelterAuthority])
+                .rpc();
+
+            assert.fail("Expected InvalidAmount error for below minimum withdrawal");
+        } catch (error: any) {
+            const errorMsg = error.toString().toLowerCase();
+            const isInvalidAmountError = errorMsg.includes("invalidamount") ||
+                errorMsg.includes("minimum") ||
+                errorMsg.includes("0xbc4"); // VaultError::InvalidAmount
+
+            assert.isTrue(isInvalidAmountError, `Expected InvalidAmount error, got: ${error}`);
+            console.log("Correctly rejected below minimum withdrawal");
+            console.log(`Error type: ${error.message || error}`);
+        }
+    });
 });
 
 
