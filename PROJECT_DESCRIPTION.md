@@ -194,8 +194,7 @@ run yarn dev
 ```
 
 ### Additional Notes for Evaluators
+  
+  - Deployed on DEVNET
 
-[TODO: Add any specific notes or context that would help evaluators understand your project better]
-
-    - Deployed on DEVNET
-    - Future Vision: Beyond donations, PAWPRiNT aims to become a platform for creating digital pet profiles that act as “pet passports.” These passports can store and share essential information, enabling access to pet-friendly playgrounds, airports, and serving as a pocket reference for owners to manage their paw’s identity and records.
+  - Future Vision: Beyond donations, PAWPRiNT aims to become a platform for creating digital pet profiles that act as “pet passports.” These passports can store and share essential information, enabling access to pet-friendly playgrounds, airports, and serving as a pocket reference for owners to manage their paw’s identity and records.
